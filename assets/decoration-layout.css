@@ -1,4 +1,5 @@
 /* Selection rail on the left; a fitted preview and collection on the right. */
+#cabinGrid .finish-card img { object-fit:contain; object-position:center; background:#fff; }
 body.page-decoration .decoration-page,body.clean.page-decoration .decoration-page{
   display:grid;grid-template-columns:clamp(270px,22vw,320px) minmax(0,1fr);overflow:hidden;
 }
@@ -36,6 +37,13 @@ body.clean.page-decoration .decor-form{display:grid}
 .selected-finishes:not(:has(.selected-finish:not(.empty) ~ .selected-finish:not(.empty))){grid-template-columns:1fr;max-width:275px}
 .decor-showcase:not(:has(.selected-finish:not(.empty))),body.clean.page-decoration .decor-showcase:not(:has(.selected-finish:not(.empty))){grid-template-columns:1fr}
 body.embed .decor-showcase{--showcase-height:clamp(320px,calc(100svh - 32px),580px)}
+/* The finish grid can be taller than the cabin even without a landing door. */
+@media(min-width:901px) {
+  body.page-decoration .decor-showcase:has(.selected-finish:not(.empty)) {
+    height:auto; min-height:var(--showcase-height); grid-template-rows:auto; align-items:start;
+  }
+  .decor-showcase:has(.selected-finish:not(.empty)) .decor-preview { height:var(--showcase-height); }
+}
 /* With no accessories selected, use the adjacent space for the cabin collection. */
 @media(min-width:1101px){
   body:not(.clean) .decor-main:not(:has(.selected-finish:not(.empty))){display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.15fr);grid-template-rows:32px calc(var(--showcase-height) - 42px) auto;gap:10px 12px;align-content:start}

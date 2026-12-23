@@ -1550,6 +1550,12 @@ const CABIN_OPTIONS = [
   { id: 'SC-C102', image: 'sc-c102.webp', group: 'Mirror etch', description: 'Vertical-line etching, LED ceiling and marble strip floor.' },
   { id: 'SC-C103', image: 'sc-c103.webp', group: 'Mirror etch', description: 'Broken-line etching, LED ceiling and framed marble floor.' },
   { id: 'SC-C104', image: 'sc-c104.webp', group: 'Mirror etch', description: 'Wave-band etching, spot-and-panel ceiling and inlay marble floor.' },
+  { id: 'CAR-ELEVATOR', image: 'car-elevator.webp', group: 'Car Elevator', description: 'Stainless interior with twin controls and striped wheel stops.' },
+  { id: 'BED-ELEVATOR', image: 'bed-elevator.webp', group: 'Bed Elevator', description: 'Vertical stainless panels, side rail and a framed stone floor.' },
+  { id: 'SSE-210', image: 'sse-210.webp', group: 'Glass & observation', description: 'Rectangular glass cabin with a brushed silver frame.' },
+  { id: 'SSE-240', image: 'sse-240.webp', group: 'Glass & observation', description: 'Curved glazing with sloping gold fascias.' },
+  { id: 'SC-H206', image: 'sc-h206.webp', group: 'Glass & observation', description: 'Gold mirror trim and a dark ceiling with twin light strips.' },
+  { id: 'SSE-260', image: 'sse-260.webp', group: 'Glass & observation', description: 'Round silver cabin with gold accent bands.' },
 ];
 
 const CEILING_OPTIONS = ['CD-001', 'CD-003', 'CD-004', 'CD-005', 'CD-010', 'CD-012', 'CD-013', 'CD-014', 'CD-016', 'CD-018', 'CD-019', 'CD-020']
@@ -1770,6 +1776,9 @@ const FINISH_LIBRARIES = [
       if (String(o.copFinish || '').toUpperCase() === 'COP-LISA20') o.copFinish = 'COP-01';
       if (!o.floorHeightMode && Array.isArray(o.floorHeights)) o.floorHeightMode = new Set(o.floorHeights.map(Number)).size > 1 ? 'individual' : 'uniform';
       if (o.doorType) { document.getElementById('doorType').value = o.doorType; syncPanels(+o.doorPanels || 2); }
+      // Full quotation links store a boolean. A hidden input stringifies true
+      // to "true", which numeric read() would otherwise turn into NaN.
+      if (typeof o.cabinSelected === 'boolean') o.cabinSelected = Number(o.cabinSelected);
       [...ids, ...textIds].forEach(id => { if (o[id] != null) document.getElementById(id).value = o[id]; });
       if (Array.isArray(o.floorHeights)) syncFloorListFrom(o.floorHeights);
     }
@@ -1821,7 +1830,10 @@ const FINISH_LIBRARIES = [
       });
     });
     document.querySelector('[data-decor="project"]').textContent = String(config.project || '').trim() || 'Not entered';
-    document.querySelector('[data-decor="cabin"]').textContent = option.id;
+    // SC-C-A can illustrate finishes without being specified on the quote.
+    const cabinSummary = document.querySelector('[data-decor="cabin"]');
+    cabinSummary.previousElementSibling.textContent = config.cabinSelected ? 'Cabin' : 'Cabin preview';
+    cabinSummary.textContent = option.id;
     const finishLabel = id => id && id !== 'none' ? id : 'Not selected';
     const syncOptionalSummary = (category, id) => {
       const node = document.querySelector(`[data-decor="${category}"]`);
@@ -2096,6 +2108,11 @@ const FINISH_LIBRARIES = [
     if (e.target.id === 'doorType') syncPanels();
     if (e.target.id === 'floorHeightMode') syncFloorMode();
     clearTimeout(timer);
+    // Send the final choice before the user can leave to save the quotation.
+    if (e.target === cabinStyleEl || FINISH_LIBRARIES.some(library => library.selectId === e.target.id)) {
+      rebuild();
+      return;
+    }
     timer = setTimeout(rebuild, 60);
   });
   cabinGrid.addEventListener('click', (e) => {

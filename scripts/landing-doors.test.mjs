@@ -47,6 +47,28 @@ const codecs = source => {
   return context.codecs;
 };
 
+test('all cabin choices have local images and preserve selections in full and compact links', async () => {
+  const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const catalog = source.slice(source.indexOf('const CABIN_OPTIONS = ['), source.indexOf('const CEILING_OPTIONS = ['));
+  const entries = [...catalog.matchAll(/id: '([^']+)', image: '([^']+)'/g)];
+  const expected = ['SC-C-A', 'SC-C-D', 'SC-C05', 'SC-C06', 'SC-C07', 'SC-C08', 'SC-C101', 'SC-C102', 'SC-C103', 'SC-C104',
+    'CAR-ELEVATOR', 'BED-ELEVATOR', 'SSE-210', 'SSE-240', 'SC-H206', 'SSE-260'];
+  assert.deepEqual(entries.map(entry => entry[1]), expected);
+  const current = codecs(source);
+  for (const [, cabinStyle, file] of entries) {
+    assert.equal(file, cabinStyle.toLowerCase() + '.webp');
+    const bytes = await readFile(new URL('../assets/decorations/' + file, import.meta.url));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    const selection = { cabinStyle, cabinSelected: 1, ceilingFinish: 'CD-004', floorFinish: 'MG-03', landingDoorFinish: 'LD-GLASS' };
+    const full = current.decodeConfig(current.encodeConfig(selection));
+    const compact = current.decodeCompactConfig(current.encodeCompactConfig(selection));
+    for (const [key, value] of Object.entries(selection)) {
+      assert.equal(full[key], value);
+      assert.equal(compact[key], value);
+    }
+  }
+});
+
 test('shipped codecs retain old QR payloads and round-trip every landing door', async () => {
   const source = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const oldSource = execFileSync('git', ['show', 'cd5ca44:index.html'], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
