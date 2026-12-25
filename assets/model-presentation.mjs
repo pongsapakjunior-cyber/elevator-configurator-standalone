@@ -6,17 +6,20 @@ export function createModelPresentation(THREE, stage, realism, light) {
   const toolbar = document.createElement('div'); toolbar.className='model-tools'; toolbar.setAttribute('role','group'); toolbar.setAttribute('aria-label','Model views');
   for (const [key, item] of Object.entries(modes)) {const button=document.createElement('button');button.type='button';button.dataset.modelView=key;button.textContent=item[0];button.setAttribute('aria-pressed',String(key==='system'));toolbar.append(button);}
   const reset=document.createElement('button');reset.type='button';reset.className='model-reset';reset.textContent='↺';reset.setAttribute('aria-label','Reset model camera');toolbar.append(reset);dock.append(toolbar);
-  const caption=document.createElement('div');caption.className='model-caption';caption.innerHTML='<b></b><span></span>';viewport.append(caption);
+  const caption=document.createElement('div');caption.className='model-caption';caption.innerHTML='<b></b><span></span>';const head=viewport.querySelector('.viewport-head')||viewport;head.append(caption);
   const journey=document.createElement('div');journey.className='model-journey';journey.innerHTML='<div class="model-floor-line"><span>Floor</span><div class="model-floor-buttons" role="group" aria-label="Go to floor"></div><button type="button" class="model-walls" aria-pressed="true" data-wall-mode="dark" aria-label="Shaft wall mode: dark">Walls · solid</button></div><output class="model-floor-status" aria-live="polite"></output>';dock.append(journey);
   const floorButtons=journey.querySelector('.model-floor-buttons'),wallButton=journey.querySelector('.model-walls'),floorStatus=journey.querySelector('output');
   let model, dimensions, labelLayer, mode='system', dimensionPreference=true, wallMode='dark', lastFloorState='',lastY=0;
   const perspective=stage._camera;
   const orthographic=new THREE.OrthographicCamera(-2,2,2,-2,.01,500);
   const Controls=stage._controls.constructor;
+  // On a phone held sideways the lift fills the screen: swiping up moves the page, swiping sideways turns the lift.
+  const sideways=matchMedia('(max-width:900px) and (max-height:500px)'),swipe=()=>{stage._renderer.domElement.style.touchAction=sideways.matches?'pan-y':'none';};
+  sideways.addEventListener('change',swipe);swipe();
   function selectCamera(next=mode==='plan'?orthographic:perspective){
     if(stage._camera===next)return;
     stage._controls.dispose();stage._camera=next;
-    stage._controls=new Controls(next,stage._renderer.domElement);
+    stage._controls=new Controls(next,stage._renderer.domElement);swipe();
     stage._controls.enableDamping=true;stage._controls.dampingFactor=.08;
     stage._controls.enableRotate=mode!=='plan';
     next.aspect=stage.clientWidth/stage.clientHeight;
@@ -46,7 +49,7 @@ export function createModelPresentation(THREE, stage, realism, light) {
     // Open a face for close inspection, while keeping the true interior envelope.
     if(mode==='cabin'||mode==='plan')r.car.traverse(mesh=>{
       if(mode==='cabin'&&/^(cab_wall_right|cab_ceiling$|cab_ceiling_diffuser|cab_downlight_|cab_ceiling_frame_|cab_ceiling_finish$)/.test(mesh.name))mesh.visible=false;
-      if(mode==='plan'&&!/^(car$|car_platform$|cab_floor|cab_wall_|cab_return_|cab_rear_return_|cab_skirting_|car_door_\d|rear_car_door_\d|car_sill$|cab_rear_sill$|cab_handrail|cab_dressing$|cab_panel$)/.test(mesh.name))mesh.visible=false;
+      if(mode==='plan'&&!/^(real_(?!.*operator)|car$|car_platform$|cab_floor|cab_wall_|cab_return_|cab_rear_return_|cab_skirting_|car_door_\d|rear_car_door_\d|car_sill$|cab_rear_sill$|cab_handrail|cab_dressing$|cab_panel$)/.test(mesh.name))mesh.visible=false;
     });
     // Assembly is a section drawing: the near cabin wall is cut away with the shaft wall.
     if(mode==='system')r.car.traverse(mesh=>{if(mesh.name==='cab_wall_right')mesh.visible=false;});
@@ -59,7 +62,7 @@ export function createModelPresentation(THREE, stage, realism, light) {
     if(dimensions)dimensions.visible=dimensionPreference&&mode==='system';
     if(labelLayer)labelLayer.style.display=dimensionPreference&&mode==='system'?'':'none';
     toolbar.querySelectorAll('[data-model-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.modelView===mode)));
-    caption.firstElementChild.textContent=modes[mode][1];caption.lastElementChild.textContent=mode==='plan'?`Shaft ${r.params.shaftW} × ${r.params.shaftD} · Car ${r.params.carW} × ${r.params.carD} mm`:modes[mode][2];
+    caption.firstElementChild.textContent=modes[mode][1];caption.lastElementChild.textContent=mode==='plan'?(({shaftW,shaftD,carW,carD})=>`Shaft ${shaftW} × ${shaftD} · Car ${carW} × ${carD} mm`)(r.params.given||r.params):modes[mode][2];
     model.userData.presentationView=mode;
   }
   /** Corners the view must contain: the building in Assembly, the car in Cabin. */
@@ -76,7 +79,7 @@ export function createModelPresentation(THREE, stage, realism, light) {
   function reframe(){
     if(!model)return;selectCamera();const r=model.userData.rig,d=r.dims,cam=stage._camera,ctl=stage._controls,W=stage.clientWidth||800,H=stage.clientHeight||600,small=W<600;
     model.updateMatrixWorld(true);
-    const labelled=mode==='system'&&dimensionPreference,side=labelled?(small?[72,118]:[128,206]):[24,24],top=Math.min(H*.24,(small?caption.offsetTop+caption.offsetHeight:56)+8),bottom=Math.min(H*.34,H-dock.offsetTop+(labelled?small?62:52:14));
+    const labelled=mode==='system'&&dimensionPreference,side=labelled?(small?[72,118]:[128,206]):[24,24],top=Math.min(H*.24,(small?head.offsetTop+head.offsetHeight:56)+8),bottom=Math.min(H*.34,H-dock.offsetTop+(labelled?small?62:52:14));
     const freeW=Math.max(120,W-side[0]-side[1]),freeH=Math.max(160,H-top-bottom),fx=side[0]+freeW/2,fy=top+freeH/2;
     const {points,box}=outline(),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
     if(mode==='plan'){

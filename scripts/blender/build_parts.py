@@ -120,9 +120,9 @@ def compact(path):
     text = json.dumps(g, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
     path.write_bytes(struct.pack('<4sIIII', b'glTF', 2, 28 + len(text) + len(out), len(text), 0x4E4F534A) + text + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
 
-def export(name):
+def export(name, uv=True):
     OUT.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_yup=True, export_apply=False, export_animations=False, export_materials='EXPORT', export_extras=False, export_cameras=False, export_lights=False)
+    bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_yup=True, export_apply=False, export_animations=False, export_texcoords=uv, export_materials='EXPORT', export_extras=False, export_cameras=False, export_lights=False)
     compact(OUT / f'{name}.glb')
 
 # ---------------------------------------------------------------- ceilings

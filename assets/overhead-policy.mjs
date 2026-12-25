@@ -1,7 +1,7 @@
 // Data-entry bounds, not an engineering approval. Recommendations are warnings
 // only: never replace the customer's measured overhead with a model minimum.
 export const OVERHEAD_MIN = 1;
-export const OVERHEAD_MAX = 6000;
+export const OVERHEAD_MAX = 8000;
 export function inspectOverhead(input, elevatorType = 'mr') {
   const text = typeof input === 'string' ? input.trim().replace(/,/g, '') : input;
   const value = typeof text === 'number' || (typeof text === 'string' && /^\d+(?:\.\d+)?$/.test(text)) ? Number(text) : NaN;

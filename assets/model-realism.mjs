@@ -2,6 +2,7 @@
 // Blender-modelled machine parts. Presentation only: it never writes a dimension, a setting or a URL.
 import { HANDRAILS, resolveLook } from './cabin-studio-data.mjs';
 import { createParts, panelSurfaces, surfaces } from './cabin-studio-parts.mjs';
+import { createLiftParts } from './lift-parts.mjs';
 import { paintedFloor, softShadow, wallCanvas } from './cabin-studio-paint.mjs';
 
 const BASE = new URL('./studio/', import.meta.url).href;
@@ -99,14 +100,15 @@ export function createModelRealism(THREE, GLTFLoader, stage, { onChange } = {}) 
   const skins = { // metals carry faint handling marks and rolling lines
     concrete: M('#a3a19d', 0, 0.92, {}, { kind: 'concrete', tile: 2.4 }), floor: M('#a89f92', 0, 0.26, {}, { kind: 'tile', tile: 1.2 }),
     galvanised: M('#bfc2c3', 0.8, 0.46, { envMapIntensity: 1.25 }, { kind: 'metal', tile: 0.7 }), rail: M('#a9adb0', 1, 0.34, { envMapIntensity: 1.2 }, { kind: 'metal', tile: 0.7 }), bracket: M('#8c9194', 0.7, 0.5, {}, { kind: 'metal', tile: 0.7 }), stainless: M('#dcdbd8', 1, 0.3, { envMapIntensity: 1.6 }, { kind: 'metal', tile: 0.7 }), painted: M('#6d7276', 0.35, 0.5, {}, { kind: 'metal', tile: 0.7 }), dark: M('#2c2f32', 0.35, 0.52, {}, { kind: 'metal', tile: 0.7 }),
-    iron: M('#4d5154', 0.65, 0.5, {}, { kind: 'metal', tile: 0.7 }), weight: M('#73767a', 0.35, 0.7, {}, { kind: 'metal', tile: 0.7 }), rubber: M('#17181a', 0, 0.72), rope: M('#a0a3a5', 0.9, 0.42), red: M('#b8261d', 0, 0.42), lamp: M('#ffffff', 0, 0.5, { emissive: '#fff6e4', emissiveIntensity: 1.3 }),
-    machine: M('#5a6268', 0.3, 0.42), machinedark: M('#33383b', 0.3, 0.5, {}, { kind: 'metal', tile: 0.7 }), steel: M('#d2d4d4', 1, 0.3, { envMapIntensity: 1.5 }, { kind: 'metal', tile: 0.7 }), safety: M('#e0ab1c', 0.05, 0.42), black: M('#141517', 0, 0.6), plate: M('#d9dadb', 0.9, 0.35), cabinet: M('#c4c8c9', 0.1, 0.44, {}, { kind: 'metal', tile: 0.7 }),
+    iron: M('#5d6265', 0.5, 0.48, {}, { kind: 'metal', tile: 0.7 }), weight: M('#73767a', 0.35, 0.7, {}, { kind: 'metal', tile: 0.7 }), rubber: M('#17181a', 0, 0.72), rope: M('#a0a3a5', 0.9, 0.42), red: M('#b8261d', 0, 0.42), lamp: M('#ffffff', 0, 0.5, { emissive: '#fff6e4', emissiveIntensity: 1.3 }),
+    machine: M('#5a6268', 0.3, 0.42), machinedark: M('#495055', 0.3, 0.48, {}, { kind: 'metal', tile: 0.7 }), steel: M('#d2d4d4', 1, 0.3, { envMapIntensity: 1.5 }, { kind: 'metal', tile: 0.7 }), safety: M('#e0ab1c', 0.05, 0.42), black: M('#141517', 0, 0.6), plate: M('#d9dadb', 0.9, 0.35), cabinet: M('#c4c8c9', 0.1, 0.44, {}, { kind: 'metal', tile: 0.7 }),
+    aluminium: M('#c6c9ca', 0.95, 0.36, { envMapIntensity: 1.3 }, { kind: 'metal', tile: 0.7 }), lens: M('#8fa6b0', 0.1, 0.16),
     lampgreen: shared(new THREE.MeshBasicMaterial({ color: '#3ecf74' })), lampred: M('#a81c18', 0, 0.35),
   };
   const byMaterial = { concrete: 'concrete', painted_steel: 'bracket', stainless: 'stainless', safety_red: 'red', rubber_black: 'rubber', wire_rope: 'rope', cast_iron: 'iron', lamp: 'lamp', floor_finish: 'floor', galvanized: 'galvanised',
     detail_powder_coat: 'dark', detail_rubber: 'black', detail_satin_steel: 'stainless', detail_machined_edge: 'steel', detail_operator_wheel: 'safety', detail_stop_button: 'red' };
   const byName = [[/^(car|cwt)_rail_(foot|blade)/, 'rail'], [/^cwt_filler/, 'weight'], [/^(cwt_|car_(platform|safety_plank|crosshead|stile|apron|top_station|exit|diverter))/, 'galvanised'], [/^car_buffer_(base|channel|striker)/, 'machinedark'], [/^(motor_|machine_bed|bearing_pedestal|deadend|rope_kerb|separator|mrl_)/, 'machinedark'], [/^landing_nosing/, 'floor'], [/^(door_hanger|door_track|door_interlock|sill_support)/, 'galvanised']];
-  const hidden = shared(new THREE.MeshBasicMaterial({ visible: false }));
+  const hidden = shared(new THREE.MeshBasicMaterial({ visible: false })), dressLift = createLiftParts(THREE, skins, hidden);
 
   // Indoor surfaces are lit by the cabin's own lamps, so they ignore the shaft's shade.
   const indoors = m => { m.envMapIntensity = 1.75; return located(m, { indoors: true }); };
@@ -188,9 +190,10 @@ export function createModelRealism(THREE, GLTFLoader, stage, { onChange } = {}) 
     // Modelled parts replace the plain shapes but keep their exact position, size and movement.
     const swapIn = (file, node, host, scale) => { if (!host) return; const part = parts.copy(file, node, name => skins[name] || skins.machine); part.name = `real_${node}`; part.position.set(0, 0, 0); part.scale.set(...scale); host.add(part); host.material = hidden; };
     const done = [
+      parts.load('lift').then(file => { if (alive()) dressLift(file, model, params); }),
       parts.load('machine-room').then(file => {
         if (!alive()) return; const R = get('traction_sheave').geometry.parameters.radiusTop, c = cabinet.geometry.parameters, b = bed.geometry.parameters;
-        swapIn(file, 'motor', get('motor_housing'), [1, 1, 1]); swapIn(file, 'sheave', get('traction_sheave'), [R / 0.9, 1, R / 0.9]); swapIn(file, 'cabinet', cabinet, [c.width / 0.8, c.height / 2, c.depth / 0.4]); swapIn(file, 'bed', bed, [b.width / 1.9, b.height / 0.15, b.depth / 1.6]);
+        if (roofed) swapIn(file, 'motor', get('motor_housing'), [1, 1, 1]); swapIn(file, 'sheave', get('traction_sheave'), [R / 0.9, 1, R / 0.9]); swapIn(file, 'cabinet', cabinet, [c.width / 0.8, c.height / 2, c.depth / 0.4]); swapIn(file, 'bed', bed, [b.width / 1.9, b.height / 0.15, b.depth / 1.6]);
         const over = new THREE.Group(); over.name = 'real_governor_place'; over.position.copy(governor.position); model.add(over); over.add(parts.copy(file, 'governor', name => skins[name] || skins.machine)); governor.material = hidden;
         hide(/^(motor_(fin_|terminal|nameplate|lifting|end_bell)|encoder$|sheave_(groove|hub|spoke)|machine_shaft|governor_(stand|switch)|controller_(door_seam|lamp|vent|handle|plinth))/);
       }),

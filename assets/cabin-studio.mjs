@@ -1,5 +1,5 @@
 // Photo-style 3D cabin, built at the quoted size. Renders only when something changes.
-import { HANDRAILS, cabinSize, doorLeaves, planRide, resolveLook } from './cabin-studio-data.mjs';
+import { HANDRAILS, PHOTO_LIGHT, cabinSize, doorLeaves, planRide, resolveLook } from './cabin-studio-data.mjs';
 import { createParts, panelSurfaces, surfaces } from './cabin-studio-parts.mjs';
 import { paintedFloor, softShadow, wallCanvas } from './cabin-studio-paint.mjs';
 
@@ -20,7 +20,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
   const room = () => ({ uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uLight: { value: null }, uGain: { value: 1 } });
   const box = room(), lobby = room(), parts = createParts(THREE, GLTFLoader, BASE);
   let gains = null; const loadGains = () => (gains ||= fetch(`${BASE}light/index.json`).then(r => { if (!r.ok) throw new Error(`Light data ${r.status}`); return r.json(); }).catch(error => { gains = null; throw error; }));
-  const meter = new THREE.WebGLCubeRenderTarget(32), OUTSIDE = 0.95; let indoor = OUTSIDE;
+  const meter = new THREE.WebGLCubeRenderTarget(32), OUTSIDE = 0.95; let indoor = OUTSIDE, photo = 0.41;
   const textures = new Map(), loader = new THREE.TextureLoader();
   const load = (path, data = false) => {
     if (!textures.has(path)) textures.set(path, loader.loadAsync(BASE + path).then(t => { t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = 8; return t; }).catch(error => { textures.delete(path); throw error; }));
@@ -198,10 +198,10 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     }
     for (const m of cabin.reflective) m.envMap = seen;
     for (const o of spent) if (o !== env) o?.dispose();
-    // Expose like a camera: meter the four walls and settle them at the same mid-grey in every cabin.
+    // Expose like the photographer: meter the four walls and settle them as bright as in this cabin's product photo.
     const eye = new THREE.CubeCamera(0.02, 20, meter), pixels = new Uint8Array(32 * 32 * 4); let sum = 0, count = 0; eye.position.copy(middle); eye.update(renderer, scene);
     for (const face of [0, 1, 4, 5]) { renderer.readRenderTargetPixels(meter, 0, 0, 32, 32, pixels, face); for (let i = 0; i < pixels.length; i += 4) { sum += Math.log(0.004 + (pixels[i] * 0.3 + pixels[i + 1] * 0.59 + pixels[i + 2] * 0.11) / 255); count++; } }
-    const mean = Math.exp(sum / count); indoor = mean > 0.005 ? Math.min(4, Math.max(0.45, 0.86 * (0.41 / mean) ** 0.85)) : 0.86; setDoor(keep);
+    const mean = Math.exp(sum / count); indoor = mean > 0.005 ? Math.min(4, Math.max(0.45, 0.86 * (photo / mean) ** 0.85)) : 0.86; setDoor(keep);
     if (performance.now() - started > 1500) renderer.setPixelRatio(1); // reading the meter waited for the GPU, so this is the true cost
   };
 
@@ -246,7 +246,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
       if (mine !== token) { for (const o of next.own) o.dispose(); return false; }
       const fresh = !cabin, resized = cabin && JSON.stringify(cabin.S) !== JSON.stringify(next.S), old = cabin; state = key;
       if (old) { scene.remove(old.group); for (const o of old.own) o.dispose(); }
-      cabin = next; scene.add(cabin.group); cabin.sign(1);
+      cabin = next; photo = PHOTO_LIGHT[resolveLook(config).cabin]; scene.add(cabin.group); cabin.sign(1);
       const { w, d, h } = cabin.S; box.uLo.value.set(-w / 2, 0, -d / 2); box.uHi.value.set(w / 2, h, d / 2); box.uMid.value.set(0, h * 0.5, 0);
       const { LW, LH, depth } = cabin.lobbySize, { zw } = cabin; lobby.uLo.value.set(-LW / 2, 0, zw); lobby.uHi.value.set(LW / 2, LH, zw + depth); lobby.uMid.value.set(0, LH / 2, zw + depth / 2);
       for (const [r, [map, gain]] of [[box, cabin.light], [lobby, cabin.lobbyLight]]) { r.uLight.value = map; r.uGain.value = gain; }

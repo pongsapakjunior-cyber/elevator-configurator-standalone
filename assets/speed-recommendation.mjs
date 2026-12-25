@@ -1,6 +1,6 @@
 // Independent preliminary traffic screening. Source provenance is retained in
 // the internal method notes; this is not a manufacturer's product selection.
-const SPEEDS = Object.freeze([1, 1.5, 1.75, 2.5]);
+const SPEEDS = Object.freeze([1, 1.5, 1.75, 2, 2.5]);
 // Reference planning goals, not a manufacturer's calculation method.
 const PROFILES = Object.freeze({
   residential: Object.freeze({ handlingPercent: 7, intervalSeconds: 60, source: 'reference-planning-goal' }),

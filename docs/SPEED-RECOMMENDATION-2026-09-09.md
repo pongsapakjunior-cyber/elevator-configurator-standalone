@@ -37,7 +37,7 @@ Synthetic checks included Residential 100 people / 5 stops / 48 ft and 500 peopl
 | Start delay per departure | 0.5 seconds |
 | Acceleration / jerk | 0.7 m/s² / 0.8 m/s³ |
 | Extra round-trip loss | 10% |
-| Candidate speeds | Existing app options: 1, 1.5, 1.75, 2.5 m/s |
+| Candidate speeds | Quoted passenger speeds: 1, 1.5, 1.75, 2, 2.5 m/s |
 
 Rated people and useful floor area are not inferred as a certification from kg. The maximum screened passengers per trip are `min(population, max(1, floor(floor(capacityKg / 75) × 0.8)))`. **Each whole payload from one passenger through that maximum is evaluated.** The selected operating point may be partially loaded; it does not assume every departing car carries 80%. Neither the original capacity nor the original speed is replaced.
 

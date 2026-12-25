@@ -11,7 +11,7 @@ try {
   await page.evaluate(() => document.querySelector('three-d-stage')._object.userData.dressed);
   if (await page.locator('#playView').getAttribute('aria-pressed') === 'true') await page.locator('#playView').click();
   const url = page.url(), spec = await page.locator('#spec').innerText();
-  const names = await page.evaluate(() => { const o = document.querySelector('three-d-stage')._object, has = n => !!o.getObjectByName(n); return ['real_motor', 'real_sheave', 'real_cabinet', 'cab_wall_finish_back', 'cab_handrail_back', 'cab_ceiling_finish', 'cab_panel', 'hall_button_real_0'].filter(n => !has(n)); });
+  const names = await page.evaluate(() => { const o = document.querySelector('three-d-stage')._object, has = n => { let found = !!o.getObjectByName(n); if (n.endsWith('_')) o.traverse(x => { found ||= x.isMesh && x.visible && x.name.startsWith(n); }); return found; }; return ['real_motor', 'real_sheave', 'real_cabinet', 'cab_wall_finish_back', 'cab_handrail_back', 'cab_ceiling_finish', 'cab_panel', 'hall_button_real_0', 'real_shaft_', 'real_sling_', 'real_weight_', 'real_front_operator_'].filter(n => !has(n)); });
   if (names.length) throw Error('Modelled parts are missing: ' + names);
   const result = await page.evaluate(async () => {
     const s = document.querySelector('three-d-stage'), r = s._renderer, model = s._object, rig = model.userData.rig, gl = r.getContext(); r.setAnimationLoop(null);

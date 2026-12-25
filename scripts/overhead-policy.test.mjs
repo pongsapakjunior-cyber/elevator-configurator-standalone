@@ -11,7 +11,7 @@ test('valid measured overhead is retained below MR/MRL recommendations', () => {
   assert.equal(inspectOverhead('3,050').value, 3050);
 });
 test('invalid overhead is rejected, never clamped or converted from a negative', () => {
-  for (const value of ['', ' ', 0, -3000, '-3000', 6001, Infinity, NaN, null, undefined, {}, true, 'not-a-number', '3000mm']) {
+  for (const value of ['', ' ', 0, -3000, '-3000', 8001, Infinity, NaN, null, undefined, {}, true, 'not-a-number', '3000mm']) {
     const result = inspectOverhead(value); assert.equal(result.valid, false, String(value)); assert(result.error); assert(!result.warning);
   }
 });

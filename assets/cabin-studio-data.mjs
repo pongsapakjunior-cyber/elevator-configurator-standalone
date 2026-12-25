@@ -3,7 +3,7 @@
 const steel = '#c6c7c5', bright = '#e6e7e6';
 export const CABIN_LOOKS = Object.freeze({
   'SC-C-A': { wall: 'panels', color: '#d2d1cf', ceiling: 'panel', floor: 'stone' },
-  'SC-C-D': { wall: 'satin', color: '#dddbd5', ceiling: 'square', floor: 'stone' },
+  'SC-C-D': { wall: 'satin', color: '#e4e5e6', ceiling: 'square', floor: 'stone' },
   'SC-C05': { wall: 'acrylic', color: '#c4c6c6', ceiling: 'cd-003', floor: 'granite-frame', rail: 'HR-05' },
   'SC-C06': { wall: 'gold-ring', color: '#ead39c', trim: '#ead39c', ceiling: 'sc-c06', floor: 'hm-702', rail: 'HR-19' },
   'SC-C07': { wall: 'rosette', color: '#c4c2bb', ceiling: 'sc-c07', floor: 'hm-798', rail: 'HR-08' },
@@ -15,6 +15,8 @@ export const CABIN_LOOKS = Object.freeze({
   'CAR-ELEVATOR': { wall: 'plates', color: '#aeb2b8', ceiling: 'cargo', floor: 'checker' },
   'BED-ELEVATOR': { wall: 'ribs', color: '#d3d6d8', ceiling: 'sc-c103', floor: 'hm-7113', rail: 'HR-08' },
 });
+/** Average wall brightness of each product photograph (linear, geometric mean): the 3D camera exposes for the same. */
+export const PHOTO_LIGHT = Object.freeze({ 'SC-C-A': 0.51, 'SC-C-D': 0.6, 'SC-C05': 0.29, 'SC-C06': 0.25, 'SC-C07': 0.25, 'SC-C08': 0.19, 'SC-C101': 0.3, 'SC-C102': 0.39, 'SC-C103': 0.43, 'SC-C104': 0.51, 'CAR-ELEVATOR': 0.3, 'BED-ELEVATOR': 0.27 });
 /** Curved and full-glass cabins keep their photograph. */
 export const hasStudio = id => Object.hasOwn(CABIN_LOOKS, id);
 
@@ -110,14 +112,3 @@ export function loadAreaCheck({ capacity, carW, carD }) {
   const needed = area > 5 ? 2500 + (area - 5) / 0.16 * 100 : interpolate(area, 1, 0);
   return { area, limit, neededKg: Math.ceil(needed / 25) * 25, ok: area <= limit + 0.005 };
 }
-
-export const STUDIO_KEYS = Object.freeze(['cabinStyle', 'ceilingFinish', 'floorFinish', 'handrailFinish', 'copFinish', 'landingDoorFinish', 'hallButtonFinish']);
-/** The customer-visible choices. cabinSelected is 0 while SC-C-A is only a starting picture, not a quoted cabin. */
-export const pickFinishes = config => ({ ...Object.fromEntries(STUDIO_KEYS.map(k => [k, k === 'cabinStyle' ? config[k] || 'SC-C-A' : clean(config[k]) || 'none'])), cabinSelected: Number(config.cabinSelected) ? 1 : 0 });
-export const encodeQuoted = finishes => [...STUDIO_KEYS.map(k => finishes[k]), finishes.cabinSelected ? 1 : 0].join('~');
-export function decodeQuoted(text) {
-  const parts = String(text || '').split('~');
-  if (parts.length !== STUDIO_KEYS.length + 1 || !parts.every(p => /^[A-Za-z0-9-]{1,20}$/.test(p))) return null;
-  return { ...Object.fromEntries(STUDIO_KEYS.map((k, i) => [k, parts[i]])), cabinSelected: parts.at(-1) === '1' ? 1 : 0 };
-}
-export const changedFinishes = (quoted, current) => STUDIO_KEYS.filter(k => quoted[k] !== current[k]);

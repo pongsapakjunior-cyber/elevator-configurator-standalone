@@ -1,20 +1,20 @@
-// Decoration-page controls around the 3D cabin: views, ride, and the customer's finish picker.
-import { changedFinishes, hasStudio, pickFinishes } from './cabin-studio-data.mjs';
+// Decoration-page controls around the 3D cabin: views, ride, and the customer's list of chosen finishes.
+import { hasStudio } from './cabin-studio-data.mjs';
+import { metresPerMinute, speedText, usualPersons } from './lift-range.mjs';
 
-const TABS = [
-  ['cabinStyle', 'ห้องโดยสาร', 'Cabin', 'doors'], ['ceilingFinish', 'ฝ้าเพดาน', 'Ceiling', 'doors'], ['floorFinish', 'พื้น', 'Floor', 'floor'],
-  ['handrailFinish', 'ราวจับ', 'Handrail', 'back'], ['copFinish', 'แผงปุ่มในลิฟต์', 'Control panel', 'doors'],
-  ['landingDoorFinish', 'ประตูชั้น', 'Landing door', 'landing'], ['hallButtonFinish', 'ปุ่มเรียก', 'Hall button', 'landing'],
+const PARTS = [
+  ['cabinStyle', 'ห้องโดยสาร', 'Cabin'], ['ceilingFinish', 'ฝ้าเพดาน', 'Ceiling'], ['floorFinish', 'พื้น', 'Floor'], ['handrailFinish', 'ราวจับ', 'Handrail'],
+  ['copFinish', 'แผงปุ่มในลิฟต์', 'Control panel'], ['landingDoorFinish', 'ประตูชั้น', 'Landing door'], ['hallButtonFinish', 'ปุ่มเรียก', 'Hall button'], ['controllerFinish', 'ชุดควบคุม', 'Controller'],
 ];
 const VIEWS = [['doors', 'ด้านประตู', 'Doors'], ['back', 'ผนังหลัง', 'Back wall'], ['corner', 'มุมกว้าง', 'Corner'], ['landing', 'หน้าลิฟต์', 'Landing']];
-const thumb = id => new URL(`./studio/thumbs/${id.toLowerCase()}.webp`, import.meta.url).href;
+export const productPhoto = id => new URL(`./studio/photos/${id.toLowerCase()}.webp`, import.meta.url).href;
 const two = (th, en) => `<b lang="th">${th}</b><small lang="en">${en}</small>`;
 // The choice of 3D or photo lasts for the visit. Storage can be blocked, which is fine.
 const remembered = () => { try { return sessionStorage.getItem('cabin-view') === 'photo' ? 'photo' : null; } catch { return null; } };
 const remember = mode => { try { sessionStorage.setItem('cabin-view', mode); } catch { /* private browsing */ } };
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
-export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabins, libraries, onPick, onCopy }) {
+export function mountCabinStudio({ preview, main, clean, embedded, cabins, libraries }) {
   const customer = clean && !embedded;
   const root = node(`<div class="studio">
     <div class="studio-host"></div>
@@ -26,7 +26,7 @@ export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabin
   </div>`);
   preview.prepend(root);
   const $ = q => root.querySelector(q), host = $('.studio-host'), hud = $('.studio-hud'), rideButton = $('.studio-ride');
-  let studio = null, loading = null, config = null, active = false, mode = embedded ? 'photo' : remembered() || '3d', broken = false, tab = 'cabinStyle', floor = 0, drawn = '';
+  let studio = null, loading = null, config = null, active = false, mode = embedded ? 'photo' : remembered() || '3d', broken = false, floor = 0;
 
   const effective = () => (mode === '3d' && !broken && config && hasStudio(config.cabinStyle) ? '3d' : 'photo');
   const paint = () => {
@@ -61,40 +61,25 @@ export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabin
     if (next) { mode = next.dataset.mode; if (!embedded) remember(mode); show(); }
   });
 
-  // Customer panel: finishes can change, size and performance cannot.
-  const panel = customer ? node(`<section class="picker" aria-label="Choose finishes">
-    <header><h1>${two('แต่งลิฟต์ของคุณ', 'Decorate your lift')}</h1><p class="picker-facts"></p></header>
-    <div class="picker-tabs" role="tablist">${TABS.map(([key, th, en]) => `<button type="button" role="tab" id="tab-${key}" data-tab="${key}" aria-controls="pickerOptions">${two(th, en)}</button>`).join('')}</div>
-    <div class="picker-options" id="pickerOptions" role="tabpanel"></div>
-    <footer><p class="picker-status" role="status"></p><p class="picker-price"><span lang="th">การเปลี่ยนวัสดุอาจมีผลต่อราคา</span> · Changing finishes may change the price.</p>
-      <div><button type="button" class="picker-reset">${two('กลับแบบที่เสนอราคา', 'Back to quoted')}</button><button type="button" class="picker-copy">${two('คัดลอกลิงก์แบบของฉัน', 'Copy my design link')}</button></div></footer>
+  // Customer view: what was chosen in the meeting, to check against the quotation. Nothing here changes it.
+  const panel = customer ? node(`<section class="chosen" aria-labelledby="chosenTitle">
+    <header><h1 id="chosenTitle">${two('วัสดุที่คุณเลือก', 'Your selected finishes')}</h1><p class="chosen-note"><b lang="th">ตามใบเสนอราคา</b> As in your quotation</p><p class="chosen-facts"></p></header>
+    <ul class="chosen-list"></ul>
   </section>`) : null;
-  const optionsFor = key => key === 'cabinStyle' ? cabins : [{ id: 'none' }, ...libraries.find(l => `${l.category}Finish` === key).options];
+  if (panel) { document.body.classList.add('studio-customer'); main.append(panel); }
   const drawPanel = () => {
-    if (!panel || !config) return;
-    const now = pickFinishes(config), changed = changedFinishes(quoted, now), facts = `${(+config.capacity).toLocaleString('en-US')} kg · ${Math.max(1, Math.round(config.capacity / 75))} คน/persons · ${config.speed} m/s · ${levels()} ชั้น/floors · ${config.carW} × ${config.carD} × ${config.carH} mm`;
-    panel.querySelector('.picker-facts').textContent = facts;
-    panel.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); b.classList.toggle('changed', changed.includes(b.dataset.tab)); });
-    const list = panel.querySelector('.picker-options');
-    if (drawn !== tab) {
-      drawn = tab; list.setAttribute('aria-labelledby', `tab-${tab}`); list.classList.toggle('tall', ['cabinStyle', 'landingDoorFinish'].includes(tab)); list.scrollTop = 0;
-      list.innerHTML = optionsFor(tab).map(o => `<button type="button" data-pick="${o.id}">${o.id === 'none' ? `<span class="pick-none" aria-hidden="true"></span>${two('ยังไม่ระบุ', 'Not specified')}` : `<img src="${thumb(o.id)}" alt="" loading="lazy"><b>${o.id}</b>`}${quoted[tab] !== o.id || o.id === 'none' ? '' : tab === 'cabinStyle' && !quoted.cabinSelected ? '<em><span lang="th">แบบเริ่มต้น</span> Starting design</em>' : '<em><span lang="th">ในใบเสนอราคา</span> Quoted</em>'}</button>`).join('');
-    }
-    list.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pick === now[tab])));
-    panel.querySelector('.picker-status').innerHTML = changed.length ? `<b lang="th">เปลี่ยน ${changed.length} รายการ</b> · ${changed.map(k => `${TABS.find(t => t[0] === k)[2]}: ${now[k] === 'none' ? 'not specified' : now[k]}`).join(', ')}` : '<b lang="th">ตรงตามใบเสนอราคา</b> · Same as your quotation';
-    panel.querySelector('.picker-reset').disabled = !changed.length;
+    if (!panel) return;
+    const job = [config.project, config.liftNo && `Lift ${config.liftNo}`].map(text => String(text || '').trim()).filter(Boolean).join(', ');
+    const facts = `${(+config.capacity).toLocaleString('en-US')} kg · ${config.persons || usualPersons(config.capacity)} คน/persons · ${speedText(config.speed)} (${metresPerMinute(config.speed)} m/min) · ${levels()} ชั้น/floors · ${config.carW} × ${config.carD} × ${config.carH} mm`;
+    // Keep each fact on one line.
+    panel.querySelector('.chosen-facts').textContent = (job ? `${job} · ${facts}` : facts).replace(/(?<=[\d×]) | (?=×)/g, '\u00a0');
+    panel.querySelector('.chosen-list').innerHTML = PARTS.map(([key, th, en]) => {
+      const cabin = key === 'cabinStyle', option = (cabin ? cabins : libraries.find(l => `${l.category}Finish` === key).options).find(o => o.id === config[key]);
+      if (!option) return ''; // left open in the meeting: not on the quotation, so not on this list
+      const name = option.group.split(' · ')[0], open = cabin && !Number(config.cabinSelected);
+      return `<li data-part="${key}"><span class="chosen-photo"><img src="${productPhoto(option.id)}" alt="${option.id} ${name}"></span><div><p class="chosen-part"><span lang="th">${th}</span> ${en}</p><b>${option.id}</b><p>${name}</p>${cabin ? `<p>${option.description}</p>` : ''}${open ? '<p class="chosen-open"><span lang="th">แบบเริ่มต้น</span> Starting design</p>' : ''}</div></li>`;
+    }).join('');
   };
-  if (panel) {
-    document.body.classList.add('studio-customer'); main.append(panel);
-    panel.addEventListener('click', event => {
-      const t = event.target.closest('[data-tab]'), pick = event.target.closest('[data-pick]');
-      const look = key => { const view = TABS.find(x => x[0] === key)[3]; if (studio?.ready && !studio.riding && studio.view !== view) studio.setView(view); paint(); };
-      if (t) { tab = t.dataset.tab; drawPanel(); look(tab); t.scrollIntoView({ inline: 'center', block: 'nearest' }); }
-      if (pick) { onPick({ [tab]: pick.dataset.pick }); look(tab); }
-      if (event.target.closest('.picker-reset')) onPick({ ...quoted });
-      if (event.target.closest('.picker-copy')) onCopy();
-    });
-  }
   return {
     update(next) { config = next; drawPanel(); show(); },
     setActive(on) { active = on; show(); },

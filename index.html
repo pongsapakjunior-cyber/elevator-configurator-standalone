@@ -3,349 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elevator configurator — Schneider Lift</title>
-<style>/* Modernist — design-system tokens and component classes. This file is the source of truth for the system's look; retune it here and see readme.md. */
-/* vietnamese */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 400;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/681ba424-3407-4ae9-a9a0-2a86c006a9c9.woff2") format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-/* latin-ext */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 400;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/aaaf243f-2382-4c51-8f4e-4c254d809601.woff2") format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-/* latin */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 400;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/74473912-3e01-42e4-8b87-ea5988615e8c.woff2") format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* vietnamese */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 600;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/681ba424-3407-4ae9-a9a0-2a86c006a9c9.woff2") format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-/* latin-ext */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 600;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/aaaf243f-2382-4c51-8f4e-4c254d809601.woff2") format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-/* latin */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 600;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/74473912-3e01-42e4-8b87-ea5988615e8c.woff2") format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* vietnamese */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 800;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/681ba424-3407-4ae9-a9a0-2a86c006a9c9.woff2") format('woff2');
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-/* latin-ext */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 800;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/aaaf243f-2382-4c51-8f4e-4c254d809601.woff2") format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-/* latin */
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-weight: 800;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url("./assets/bundle/74473912-3e01-42e4-8b87-ea5988615e8c.woff2") format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-
-:root {
-  --color-bg: #f3f2f2;
-  --color-surface: #eae9e9;
-  --color-text: #201e1d;
-  --color-accent: #ec3013;
-  --color-accent-2: #e15b47;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
-
-  /* Tonal ramps — generated in OKLCH on one shared lightness scale, so the
-     same step of any role matches the others in visual value. */
-  --color-neutral-100: #f8f4f4;
-  --color-neutral-200: #eae7e7;
-  --color-neutral-300: #d7d3d3;
-  --color-neutral-400: #bab6b6;
-  --color-neutral-500: #9b9797;
-  --color-neutral-600: #7d7979;
-  --color-neutral-700: #605d5d;
-  --color-neutral-800: #444141;
-  --color-neutral-900: #2d2b2b;
-
-  --color-accent-100: #fff2ef;
-  --color-accent-200: #ffe0d9;
-  --color-accent-300: #ffc4b8;
-  --color-accent-400: #ff9783;
-  --color-accent-500: #ff563c;
-  --color-accent-600: #dd2b0f;
-  --color-accent-700: #ae1800;
-  --color-accent-800: #7c1405;
-  --color-accent-900: #4d170e;
-
-  --color-accent-2-100: #fff2ef;
-  --color-accent-2-200: #ffe0da;
-  --color-accent-2-300: #ffc4b9;
-  --color-accent-2-400: #ff9784;
-  --color-accent-2-500: #ef6853;
-  --color-accent-2-600: #c94b39;
-  --color-accent-2-700: #9e3526;
-  --color-accent-2-800: #71261b;
-  --color-accent-2-900: #471d16;
-
-  --font-heading: "Archivo", system-ui, sans-serif;
-  --font-heading-weight: 800;
-  --font-body: "Archivo", system-ui, sans-serif;
-
-  --space-1: 4.0px;
-  --space-2: 8.0px;
-  --space-3: 12.0px;
-  --space-4: 16.0px;
-  --space-6: 24.0px;
-  --space-8: 32.0px;
-
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-
-  /* Elevation — derived from the ground: soft ink-tinted shadows on a
-     light theme, a hairline edge + ambient darkness on a dark one. */
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
-}
-
-body {
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-body);
-}
-h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); }
-
-.grayscale{filter:grayscale(1) contrast(1.08)}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   Components — built with the tokens above. Plain CSS
-   on plain HTML: no JavaScript, no build step. Each class is documented in
-   readme.md and demonstrated in foundations/ and components/.
-   ══════════════════════════════════════════════════════════════════════ */
-
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-size: 15px; line-height: 1.55; font-weight: 400; }
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  line-height: 1.12; letter-spacing: -0.015em; margin: 0 0 var(--space-2);
-}
-h1 { font-size: 42px; }
-h2 { font-size: 32px; }
-h3 { font-size: 25px; }
-h4 { font-size: 20px; }
-h5 { font-size: 16px; }
-h6 { font-size: 13px; }
-h6 { letter-spacing: 0.08em; text-transform: uppercase; }
-p { margin: 0 0 var(--space-3); }
-a { color: var(--color-accent); text-underline-offset: 3px; }
-img { display: block; max-width: 100%; }
-figure { margin: 0; }
-figcaption {
-  font-size: 11px; margin-top: var(--space-1);
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
-}
-.text-muted { color: color-mix(in srgb, var(--color-text) 55%, transparent); }
-:focus { outline: none; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
-
-/* — rules — */
-.hr {
-  height: 2px; border: 0; margin: var(--space-4) 0;
-  background: var(--color-divider);
-}
-
-/* — buttons — */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  cursor: pointer; text-decoration: none;
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 14px; line-height: 1.2; color: var(--color-text); /* matches the .input's 14px —
-     the pair sits side by side in sign-up rows */
-  background: transparent; border: 1px solid transparent;
-  padding: var(--space-2) calc(var(--space-3) * 1.2);
-  border-radius: var(--radius-md);
-}
-.btn svg { display: block; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: var(--color-accent); color: var(--color-bg); }
-.btn-primary:hover { background: var(--color-accent-600); }
-.btn-primary:active { background: var(--color-accent-700); }
-.btn-secondary { border-color: var(--color-divider); }
-.btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
-.btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
-.btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
-.btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.btn-ghost:active { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
-.btn-icon { width: 36px; height: 36px; padding: 0; }
-.btn-block { width: 100%; margin-top: var(--space-2); justify-content: flex-start; text-align: left; }
-
-/* — forms — */
-.field > label {
-  display: block; font-size: 12px; margin-bottom: 5px;
-  color: color-mix(in srgb, var(--color-text) 70%, transparent);
-}
-.input {
-  width: 100%; min-height: 36px; padding: 6px 10px; font: inherit;
-  font-size: 14px; color: var(--color-text); caret-color: var(--color-accent);
-  background: var(--color-surface);
-  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
-}
-.input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
-.input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
-textarea.input { min-height: 90px; resize: vertical; }
-.radio { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
-.radio input, .seg-opt input {
-  position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
-}
-.radio .dot {
-  width: 16px; height: 16px; flex: none; border-radius: 50%;
-  border: 1.5px solid var(--color-divider);
-}
-.radio:hover .dot { border-color: var(--color-accent); }
-.radio input:checked + .dot {
-  border-color: var(--color-accent); background: var(--color-accent);
-  box-shadow: inset 0 0 0 4px var(--color-bg);
-}
-.radio input:focus-visible + .dot { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.seg {
-  display: inline-flex; overflow: hidden;
-  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
-}
-.seg-opt {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 12px; font-size: 13px; cursor: pointer;
-}
-.seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
-.seg-opt:has(input:checked) { background: var(--color-accent); color: var(--color-bg); }
-.seg-opt:not(:has(input:checked)):hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
-.seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-
-/* — cards — */
-.card {
-  display: flex; flex-direction: column; gap: var(--space-2);
-  padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface);
-}
-.card-kicker { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent); }
-.card-title {
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 17px; line-height: 1.2;
-}
-.card-body { margin: 0; font-size: 13px; opacity: 0.8; flex: 1; }
-.card-meta {
-  display: flex; align-items: center; gap: 6px; font-size: 11px;
-  color: color-mix(in srgb, var(--color-text) 50%, transparent);
-}
-.elev-sm { box-shadow: var(--shadow-sm); }
-.elev-md { box-shadow: var(--shadow-md); }
-.elev-lg { box-shadow: var(--shadow-lg); }
-
-/* — tags — */
-.tag {
-  display: inline-flex; align-items: center; font-size: 11px;
-  letter-spacing: 0.02em; padding: 3px 10px;
-  border-radius: calc(var(--radius-md) * 0.75);
-}
-.tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
-.tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
-.tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
-.tag-outline { border: 1px solid var(--color-accent); color: var(--color-accent); }
-
-/* — navigation — */
-.nav {
-  display: flex; align-items: center; gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 2px solid var(--color-divider);
-}
-.nav-brand {
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 18px; margin-right: auto;
-}
-.nav a { color: inherit; text-decoration: none; font-size: 14px; }
-.nav a:hover, .nav a[aria-current='page'] { color: var(--color-accent); }
-
-/* — tables — */
-.table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.table th {
-  text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-text) 60%, transparent);
-  padding: var(--space-2); border-bottom: 2px solid var(--color-divider);
-}
-.table td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-divider);
-}
-.table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
-
-/* — dialog — */
-.dialog-backdrop {
-  position: fixed; inset: 0; display: grid; place-items: center;
-  padding: var(--space-4);
-  background: color-mix(in srgb, var(--color-neutral-900) 50%, transparent);
-}
-.dialog {
-  width: min(440px, 100%); display: flex; flex-direction: column; gap: var(--space-3);
-  padding: var(--space-4); border-radius: var(--radius-lg);
-  background: var(--color-surface); box-shadow: var(--shadow-lg);
-}
-.dialog-title {
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 20px;
-}
-.dialog-body { font-size: 14px; opacity: 0.85; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
-
-</style>
+<link rel="stylesheet" href="./assets/theme.css">
 <script type="importmap">
 {
   "imports": {
@@ -358,245 +16,11 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 </script>
 <link rel="stylesheet" href="./assets/cabin-studio.css">
-<style>
-  html, body { margin: 0; height: 100%; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
-  body { display: grid; grid-template-columns: 360px 1fr; grid-template-rows: 64px 1fr auto; height: 100vh; overflow: hidden; }
-  a { color: var(--color-text); } a:hover { color: var(--color-accent-600); }
-  .stepbar { grid-column: 1 / -1; grid-row: 1; position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: 10px 20px; background: var(--color-surface); border-bottom: 2px solid var(--color-divider); }
-  .stepbar img { width: auto; height: 38px; }
-  .steps { display: flex; align-items: stretch; gap: 4px; height: 100%; }
-  .step { min-width: 150px; padding: 8px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-neutral-700); font: 600 13px/1 var(--font-body); text-align: left; cursor: pointer; }
-  .step span { display: block; margin-bottom: 4px; color: var(--color-accent-700); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-  .step[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-text); background: color-mix(in srgb, var(--color-accent) 5%, transparent); }
-  .stepbar-note { color: var(--color-neutral-700); font-size: 11px; }
-  three-d-stage:not(:defined) { visibility: hidden; }
-  three-d-stage { display: block; width: 100%; height: 100%; min-height: 0; grid-column: 2; grid-row: 2; }
-  .viewport { grid-column: 2; grid-row: 2; position: relative; min-height: 0; }
-  .viewport three-d-stage { position: absolute; inset: 0; }
-  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .dim { position: absolute; left: 0; top: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; padding: 2px 6px; background: var(--color-bg); border: 1px solid var(--color-text); color: var(--color-text); font-variant-numeric: tabular-nums; }
-  .dim-accent { border-color: var(--color-accent); color: var(--color-accent-700); }
-  .toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; background: var(--color-text); color: var(--color-bg); font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
-  .toggle { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
-  .brandmark { position: absolute; top: 16px; left: 20px; height: 42px; width: auto; z-index: 2; display: none; }
-  body.clean .brandmark { display: block; }
-  .jobcard { position: absolute; top: 70px; left: 20px; z-index: 2; display: none; }
-  body.clean .jobcard.has { display: block; }
-  .jobname { margin: 0; font-family: var(--font-heading); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-  .jobmeta { margin: 4px 0 0; display: flex; gap: var(--space-3); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-neutral-700); }
-  .floorlist { display: grid; gap: 6px; }
-  .floorlist .field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
-  .floorlist label { margin: 0; }
-  .floorlist .unit { width: 120px; }
-  .model-sidebar { grid-row: 2 / span 2; border-right: 2px solid var(--color-divider); padding: var(--space-6); overflow: auto; display: flex; flex-direction: column; gap: var(--space-4); }
-  .kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-accent-700); margin: 0; font-weight: 600; }
-  h1 { font-size: 20px; margin: 0; }
-  .group { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 2px solid var(--color-divider); }
-  .group h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin: 0; color: var(--color-neutral-700); }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-  .field label { display: block; font-size: 12px; margin-bottom: 4px; color: var(--color-neutral-800); }
-  .input { width: 100%; box-sizing: border-box; }
-  .unit { position: relative; }
-  .unit::after { content: attr(data-unit); position: absolute; right: 10px; bottom: 9px; font-size: 11px; color: var(--color-neutral-600); pointer-events: none; }
-  .unit .input { padding-right: 38px; }
-  .notes { flex: none; display: grid; gap: 4px; font-size: 12px; color: var(--color-accent-700); min-height: 1em; }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-4); border-top: 2px solid var(--color-divider); }
-  .qr-backdrop[hidden] { display: none; }
-  .qr-backdrop { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--color-neutral-900) 58%, transparent); }
-  .qr-dialog { position: relative; width: min(420px, 100%); padding: var(--space-6); background: var(--color-bg); border: 2px solid var(--color-text); box-shadow: var(--shadow-lg); }
-  .qr-dialog h2 { margin: 2px 40px var(--space-3) 0; font-size: 24px; }
-  .qr-close { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--color-text); font: 26px/1 var(--font-body); cursor: pointer; }
-  .qr-code { display: grid; place-items: center; padding: var(--space-4); background: #fff; border: 1px solid var(--color-divider); }
-  .qr-code svg { display: block; width: min(280px, 68vw); height: auto; }
-  .qr-url { max-height: 58px; margin: var(--space-3) 0 0; overflow: auto; word-break: break-all; font: 10px/1.35 ui-monospace, monospace; color: var(--color-neutral-700); }
-  .qr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
-  .spec { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--color-divider); background: var(--color-surface); max-height: 26vh; overflow: auto; }
-  body.clean .spec { max-height: 34vh; }
-  .spec div { padding: var(--space-2) var(--space-3); border-right: 1px solid var(--color-divider); border-bottom: 1px solid var(--color-divider); }
-  .spec div:nth-child(4n) { border-right: 0; }
-  .spec div[data-fh] { padding: 6px var(--space-3); } .spec div[data-fh] dd { font-size: 13px; } .spec div[data-fh] dt { margin-bottom: 2px; }
-  .spec dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-neutral-700); margin: 0 0 4px; }
-  .spec dd { margin: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  input[type=number] { -moz-appearance: textfield; } input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
-  /* customer view (?panel=0): 3D only, no configurator */
-  body.clean { grid-template-columns: 1fr; grid-template-rows: 64px 1fr auto; }
-  body.clean .model-sidebar, body.clean .toggle { display: none; }
-  body.clean .toggle.customer { display: flex; }
-  body.clean .viewport { grid-column: 1; grid-row: 2; }
-  body.clean .spec { grid-column: 1; grid-row: 3; }
-  .floorlist[hidden] { display: none; }
-  .floor-mode-help { margin: -4px 0 0; color: var(--color-neutral-600); font-size: 11px; line-height: 1.45; }
-  .decoration-page { display: none; grid-column: 1 / -1; grid-row: 2 / span 2; min-height: 0; overflow: hidden; background: var(--color-bg); }
-  body.page-decoration .decoration-page { display: grid; grid-template-columns: minmax(340px, 430px) 1fr; }
-  body.page-decoration .model-sidebar, body.page-decoration .viewport, body.page-decoration .spec { display: none; }
-  .decor-controls { min-height: 0; overflow: auto; padding: 28px; background: var(--color-surface); border-right: 2px solid var(--color-divider); }
-  .decor-controls h1 { margin: 3px 0 8px; font-size: clamp(24px, 2.5vw, 36px); }
-  .decor-intro { margin: 0 0 24px; color: var(--color-neutral-700); font-size: 13px; line-height: 1.55; }
-  .decor-form { display: grid; gap: 16px; }
-  .decor-field { display: grid; gap: 6px; }
-  .decor-field label { color: var(--color-neutral-700); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-  .decor-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 24px; background: var(--color-divider); border: 1px solid var(--color-divider); }
-  .decor-summary div { padding: 10px; background: var(--color-bg); }
-  .decor-summary .decor-summary-project { grid-column: 1 / -1; }
-  .decor-summary dt { margin: 0 0 3px; color: var(--color-neutral-700); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
-  .decor-summary dd { margin: 0; font-size: 12px; font-weight: 600; }
-  .decor-share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .decor-main { min-height: 0; overflow: auto; padding: 24px; }
-  .decor-showcase { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .7fr); gap: 12px; }
-  .decor-preview { position: relative; min-height: 390px; overflow: hidden; background: #d9d9d7; border: 1px solid var(--color-divider); }
-  .decor-preview img { display: block; width: 100%; height: min(62vh, 640px); object-fit: contain; background: #f7f7f5; }
-  .decor-preview-copy { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; padding: 14px 16px; background: color-mix(in srgb, var(--color-neutral-900) 86%, transparent); color: white; }
-  .decor-preview-copy b { display: block; margin-bottom: 4px; font-size: 18px; }
-  .decor-preview-copy span { display: block; font-size: 12px; line-height: 1.4; opacity: .85; }
-  .selected-finishes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); grid-auto-rows: minmax(110px, 1fr); align-content: stretch; gap: 10px; }
-  .selected-finishes:not(:has(.selected-finish:not(.empty))) { display: none; }
-  .decor-showcase:not(:has(.selected-finish:not(.empty))) { grid-template-columns: 1fr; }
-  .selected-finish { display: grid; grid-template-columns: minmax(110px, 42%) 1fr; min-height: 0; overflow: hidden; border: 1px solid var(--color-divider); background: var(--color-surface); }
-  .selected-finish.empty { display: none; }
-  .selected-finish-media { display: grid; place-items: center; min-height: 120px; padding: 10px; overflow: hidden; background: linear-gradient(145deg, #fff, #f0f0ed); }
-  .selected-finish img { display: block; width: 100%; height: 100%; max-height: 165px; object-fit: contain; filter: saturate(1.04) contrast(1.03); }
-  .selected-finish img[hidden], .selected-finish .finish-empty[hidden] { display: none; }
-  .selected-finish-copy { align-self: end; padding: 12px; }
-  .selected-finish-copy span { display: block; margin-bottom: 4px; color: var(--color-neutral-700); font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-  .selected-finish-copy b { font-size: 15px; }
-  .finish-empty { color: var(--color-neutral-500); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  .selected-finish.empty .selected-finish-media { background: repeating-linear-gradient(135deg, #f7f7f5 0, #f7f7f5 12px, #eeeeeb 12px, #eeeeeb 24px); }
-  .selected-finish[data-finish-category="handrail"] { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .selected-finish[data-finish-category="handrail"] .selected-finish-media { min-height: 0; padding: 4px 12px; }
-  .selected-finish[data-finish-category="handrail"] .selected-finish-copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; }
-  .selected-finish[data-finish-category="handrail"] .selected-finish-copy span { margin: 0; }
-  .decor-library-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 28px 0 12px; }
-  .decor-library-head h2 { margin: 0; font-size: 17px; }
-  .decor-library-head p { margin: 0; color: var(--color-neutral-600); font-size: 11px; }
-  .decor-library-head a { color: var(--color-accent-700); font-size: 11px; font-weight: 600; text-decoration: none; }
-  .finish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
-  .finish-card { position: relative; padding: 0; overflow: hidden; border: 2px solid transparent; background: var(--color-surface); color: var(--color-text); text-align: left; cursor: pointer; }
-  .finish-card:hover { border-color: var(--color-neutral-500); }
-  .finish-card.selected { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
-  .finish-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; background: #eee; }
-  .finish-card span { display: block; padding: 9px 10px 2px; font-size: 12px; font-weight: 700; }
-  .finish-card small { display: block; min-height: 35px; padding: 0 10px 9px; color: var(--color-neutral-600); font-size: 10px; line-height: 1.35; }
-  .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
-  .product-card { padding: 0; overflow: hidden; border: 2px solid transparent; background: var(--color-surface); color: var(--color-text); text-align: left; cursor: pointer; }
-  .product-card:hover { border-color: var(--color-neutral-500); }
-  .product-card.selected { border-color: var(--color-accent); box-shadow: inset 0 -3px 0 var(--color-accent); }
-  .product-card .product-card-media { display: grid; place-items: center; height: 142px; padding: 12px; overflow: hidden; background: linear-gradient(145deg, #fff, #eeeeeb); }
-  .product-card[data-finish-category="handrail"] .product-card-media { height: 92px; }
-  .product-card[data-finish-category="hallButton"] .product-card-media { height: 210px; }
-  .product-card[data-finish-category="cop"] .product-card-media { height: 230px; }
-  .product-card[data-finish-category="controller"] .product-card-media { height: 190px; }
-  .product-card[data-finish-category="landingDoor"] .product-card-media { height: 230px; background: #fff; }
-  .product-card[data-finish-category="landingDoor"] img,
-  .selected-finish[data-finish-category="landingDoor"] img { object-fit: contain; object-position: center; filter: none; }
-  .product-card img { display: block; width: 100%; height: 100%; object-fit: contain; filter: saturate(1.04) contrast(1.03); transition: transform .2s ease; }
-  .product-card[data-finish-category="cop"] img, .product-card[data-finish-category="hallButton"] img { object-fit: contain; object-position: center; filter: none; }
-  .product-card:hover img { transform: scale(1.04); }
-  .product-card.none-option .product-card-media { color: var(--color-neutral-600); background: repeating-linear-gradient(135deg, #f7f7f5 0, #f7f7f5 12px, #eeeeeb 12px, #eeeeeb 24px); }
-  .product-card.none-option .optional-mark { display: grid; place-items: center; width: 62px; height: 62px; border: 1px dashed var(--color-neutral-500); border-radius: 50%; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  .product-card > span:not(.product-card-media) { display: block; padding: 9px 10px 2px; font-size: 12px; font-weight: 700; }
-  .product-card small { display: block; min-height: 26px; padding: 0 10px 9px; color: var(--color-neutral-600); font-size: 10px; line-height: 1.35; }
-  body.clean.page-decoration .decoration-page { grid-template-columns: minmax(280px, 360px) 1fr; }
-  body.clean.page-decoration .decor-controls { display: block; padding: 28px; }
-  body.clean.page-decoration .decor-form, body.clean.page-decoration .decor-share-actions, body.clean.page-decoration .selection-library, body.clean.page-decoration .decor-library-head, body.clean.page-decoration #cabinGrid { display: none; }
-  body.clean.page-decoration .decor-showcase { grid-template-columns: minmax(0, 1.5fr) minmax(260px, .75fr); }
-  @media (max-width: 900px) {
-    html, body { height: auto; min-height: 100%; }
-    body, body.clean {
-      grid-template-columns: 1fr;
-      grid-template-rows: auto auto minmax(480px, 65svh) auto;
-      width: 100%;
-      min-height: 100svh;
-      height: auto;
-      overflow-x: hidden;
-      overflow-y: auto;
-    }
-    body.clean { grid-template-rows: auto minmax(500px, 72svh) auto; }
-    .stepbar { grid-row: 1; position: sticky; top: 0; align-items: stretch; padding: 8px 10px; }
-    .stepbar img, .stepbar-note { display: none; }
-    .steps { width: 100%; }
-    .step { min-width: 0; flex: 1; }
-    .model-sidebar {
-      grid-row: 2;
-      grid-column: 1;
-      max-height: none;
-      padding: 20px;
-      overflow: visible;
-      border-right: 0;
-      border-bottom: 2px solid var(--color-divider);
-    }
-    .viewport, body.clean .viewport {
-      grid-column: 1;
-      grid-row: 3;
-      width: 100%;
-      min-height: 480px;
-      height: 65svh;
-    }
-    body.clean .viewport { grid-row: 2; min-height: 500px; height: 72svh; }
-    .spec, body.clean .spec {
-      grid-column: 1;
-      grid-row: 4;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      max-height: none;
-      overflow: visible;
-    }
-    body.clean .spec { grid-row: 3; max-height: none; }
-    .spec div:nth-child(4n) { border-right: 1px solid var(--color-divider); }
-    .spec div:nth-child(2n) { border-right: 0; }
-    .spec dd { white-space: normal; overflow-wrap: anywhere; }
-    .decoration-page { display: none; }
-    body.page-decoration, body.clean.page-decoration {
-      grid-template-rows: auto 1fr;
-      min-height: 100svh;
-      height: auto;
-      overflow: auto;
-    }
-    body.page-decoration .decoration-page, body.clean.page-decoration .decoration-page { display: block; grid-row: 2; grid-template-columns: 1fr; overflow: visible; }
-    .decor-controls, .decor-main { overflow: visible; }
-    .decor-controls { border-right: 0; border-bottom: 2px solid var(--color-divider); }
-    .decor-showcase, body.clean.page-decoration .decor-showcase { grid-template-columns: 1fr; }
-    .decor-preview img { height: 58vh; }
-    .selected-finishes { grid-template-columns: 1fr; grid-template-rows: none; }
-    .selected-finish { min-height: 150px; }
-    .product-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-  }
-  @media (max-width: 480px) {
-    .stepbar { padding: 6px 8px; }
-    .step { padding: 8px 10px; font-size: 12px; }
-    .model-sidebar { padding: 16px; gap: var(--space-3); }
-    .viewport, body.clean .viewport { min-height: 500px; height: 68svh; }
-    body.clean .viewport { height: 74svh; }
-    .toggle { top: 10px; right: 10px; }
-    .toggle .button { padding: 8px 10px; font-size: 12px; }
-    .dim { padding: 2px 4px; font-size: 9px; }
-    .spec div { min-width: 0; padding: 9px 10px; }
-    .spec dd { font-size: 12px; }
-  }
-  /* Embedded quotation editor (?embed=1): the dashboard owns project sizing,
-     customer links and QR output, so this frame only presents decoration. */
-  body.embed { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; }
-  body.embed .stepbar, body.embed .decor-share-actions { display: none; }
-  body.embed.page-decoration .decoration-page {
-    grid-column: 1; grid-row: 1; grid-template-columns: minmax(270px, 320px) 1fr;
-  }
-  body.embed .decor-controls, body.embed .decor-main { padding: 16px; }
-  body.embed .decor-controls h1 { font-size: 25px; }
-  body.embed .decor-intro { margin-bottom: 16px; }
-  body.embed .decor-summary { margin-top: 16px; }
-  body.embed .decor-library-head { margin-top: 18px; }
-  body.embed .decor-preview { min-height: 320px; }
-  body.embed .decor-preview img { height: min(52vh, 520px); }
-  @media (max-width: 760px) {
-    body.embed.page-decoration .decoration-page { display: block; overflow: auto; }
-    body.embed .decor-controls { border-right: 0; border-bottom: 2px solid var(--color-divider); }
-  }
-</style>
-
+<link rel="stylesheet" href="./assets/layout.css">
 <link rel="stylesheet" href="./assets/model-presentation.css">
 <link rel="stylesheet" href="./assets/decoration-layout.css">
 <link rel="stylesheet" href="./assets/landing-doors.css">
 <style>
-  .cabin-preview-note { display: none; margin: 0; padding: 7px 10px; border-top: 1px solid var(--color-divider); background: #fff; color: #53615c; font-size: 10px; line-height: 1.4; }
   #decorPreviewImage[data-cabin-preview="ready"] ~ .cabin-preview-note { display: block; }
   .decor-preview:has(#decorPreviewImage[data-cabin-preview="ready"]) { grid-template-rows: minmax(0, 1fr) auto auto; }
   body.clean .decor-preview:has(#decorPreviewImage[data-cabin-preview="ready"]) { grid-template-rows: minmax(0, 1fr) auto; }
@@ -611,11 +35,13 @@ textarea.input { min-height: 90px; resize: vertical; }
 <header class="stepbar">
   <img src="./assets/schneider-logo.jpg" alt="Schneider Lift (Thailand) Co., Ltd.">
   <nav class="steps" aria-label="Configurator pages">
-    <button class="step" id="modelStep" type="button" aria-pressed="true"><span>Step 1</span>Model &amp; dimensions</button>
-    <button class="step" id="decorationStep" type="button" aria-pressed="false"><span>Step 2</span>Decoration</button>
-    <button class="step" id="manufacturerStep" type="button" aria-pressed="false"><span>Factory review</span>Manufacturer</button>
+    <button class="step" id="modelStep" type="button" aria-pressed="true"><span class="step-no"><i>Step </i>1</span><span class="step-name">Model &amp; dimensions</span></button>
+    <button class="step" id="decorationStep" type="button" aria-pressed="false"><span class="step-no"><i>Step </i>2</span><span class="step-name">Decoration</span></button>
+    <button class="step" id="manufacturerStep" type="button" aria-pressed="false"><span class="step-name"><small>Factory review</small>Manufacturer</span></button>
   </nav>
   <span class="stepbar-note">Engineering layout &amp; cabin finish selector</span>
+  <div class="save-bar" id="saveBar" data-planning-only></div>
+  <button class="btn btn-ghost" id="language" type="button" translate="no" hidden></button>
 </header>
 <aside class="model-sidebar">
   <div>
@@ -634,13 +60,18 @@ textarea.input { min-height: 90px; resize: vertical; }
     <div class="field"><label for="elevatorType">Elevator model</label>
       <select class="input" id="elevatorType" form="f"><option value="mr">MR — traction with machine room</option><option value="mrl">MRL — machine-room-less traction</option></select>
     </div>
+    <div class="row">
+      <div class="field"><label for="jobWork">Work</label><select class="input" id="jobWork" form="f"><option value="new">New lift</option><option value="modernization">Modernization</option></select></div>
+      <div class="field"><label for="jobLifts">Lifts</label><select class="input" id="jobLifts" form="f"><option value="1">One lift</option><option value="2">Duplex, 2 lifts</option></select></div>
+    </div>
+    <fieldset class="job-parts" id="jobParts" hidden></fieldset>
     <h2>Duty</h2>
     <div class="row">
-      <div class="field"><label for="capacity">Capacity</label><div class="unit" data-unit="kg"><input class="input" id="capacity" name="capacity" type="number" min="240" max="2500" step="10" value="450"></div></div>
-      <div class="field"><label for="persons">Persons</label><input class="input" id="persons" type="text" value="6" readonly="" tabindex="-1"></div>
+      <div class="field"><label for="capacity">Capacity</label><div class="unit" data-unit="kg"><input class="input" id="capacity" name="capacity" type="number" min="100" max="5000" step="10" value="450"></div></div>
+      <div class="field"><label for="persons">Persons</label><input class="input" id="persons" type="number" min="1" max="200" step="1" value="6"></div>
     </div>
     <div class="field"><label for="speed">Speed</label>
-      <select class="input" id="speed" name="speed"><option value="1">1.0 m/s</option><option value="1.5">1.5 m/s</option><option value="1.75">1.75 m/s</option><option value="2.5">2.5 m/s</option></select>
+      <select class="input" id="speed" name="speed"><option value="1">1.0 m/s</option></select>
     </div>
     <div class="field"><label for="roping">Roping</label>
       <select class="input" id="roping" form="f"><option value="1">1 : 1 direct</option><option value="2">2 : 1 diverter sheaves</option></select>
@@ -649,11 +80,15 @@ textarea.input { min-height: 90px; resize: vertical; }
   <div class="group" data-form="">
     <h2>Car</h2>
     <div class="row">
-      <div class="field"><label for="carW">Width</label><div class="unit" data-unit="mm"><input class="input" id="carW" name="carW" type="number" min="800" max="3000" step="50" value="1800" form="f"></div></div>
-      <div class="field"><label for="carD">Depth</label><div class="unit" data-unit="mm"><input class="input" id="carD" name="carD" type="number" min="700" max="3000" step="50" value="1500" form="f"></div></div>
+      <div class="field"><label for="carW">Width</label><div class="unit" data-unit="mm"><input class="input" id="carW" name="carW" type="number" min="600" max="4000" step="50" value="1800" form="f"></div></div>
+      <div class="field"><label for="carD">Depth</label><div class="unit" data-unit="mm"><input class="input" id="carD" name="carD" type="number" min="600" max="5000" step="50" value="1500" form="f"></div></div>
     </div>
-    <div class="field"><label for="carH">Car height</label><div class="unit" data-unit="mm"><input class="input" id="carH" name="carH" type="number" min="2300" max="3200" step="50" value="2400" form="f"></div></div>
-    <div class="field"><label for="doorW">Door opening</label><div class="unit" data-unit="mm"><input class="input" id="doorW" name="doorW" type="number" min="600" max="1600" step="50" value="1100" form="f"></div></div>
+    <div class="field"><label for="carH">Car height</label><div class="unit" data-unit="mm"><input class="input" id="carH" name="carH" type="number" min="2000" max="3200" step="50" value="2400" form="f"></div></div>
+    <div class="row">
+      <div class="field"><label for="doorW">Door width</label><div class="unit" data-unit="mm"><input class="input" id="doorW" name="doorW" type="number" min="500" max="3000" step="50" value="1100" form="f"></div></div>
+      <div class="field"><label for="doorH">Door height</label><div class="unit" data-unit="mm"><input class="input" id="doorH" name="doorH" type="number" min="1500" max="3500" step="50" value="2100" form="f"></div></div>
+    </div>
+    <p class="safety-warning" id="doorHError" role="alert" hidden></p>
     <div class="field"><label for="doorType">Door type</label>
       <select class="input" id="doorType" form="f"><option value="center">Center-opening</option><option value="side">Side-slide</option></select>
     </div>
@@ -667,29 +102,31 @@ textarea.input { min-height: 90px; resize: vertical; }
   <div class="group">
     <h2>Shaft</h2>
     <div class="row">
-      <div class="field"><label for="shaftW">Width</label><div class="unit" data-unit="mm"><input class="input" id="shaftW" name="shaftW" type="number" min="1200" max="4000" step="50" value="2500" form="f"></div></div>
-      <div class="field"><label for="shaftD">Depth</label><div class="unit" data-unit="mm"><input class="input" id="shaftD" name="shaftD" type="number" min="1200" max="4000" step="50" value="2100" form="f"></div></div>
+      <div class="field"><label for="shaftW">Width</label><div class="unit" data-unit="mm"><input class="input" id="shaftW" name="shaftW" type="number" min="1000" max="6000" step="50" value="2500" form="f"></div></div>
+      <div class="field"><label for="shaftD">Depth</label><div class="unit" data-unit="mm"><input class="input" id="shaftD" name="shaftD" type="number" min="1000" max="6000" step="50" value="2100" form="f"></div></div>
     </div>
     <div class="row">
-      <div class="field"><label for="pit">Pit</label><div class="unit" data-unit="mm"><input class="input" id="pit" name="pit" type="number" min="1200" max="3000" step="50" value="1400" form="f"></div></div>
-      <div class="field"><label for="overhead">Overhead</label><div class="unit" data-unit="mm"><input class="input" id="overhead" name="overhead" type="number" min="1" max="6000" step="any" value="4300" form="f"></div></div>
+      <div class="field"><label for="pit">Pit</label><div class="unit" data-unit="mm"><input class="input" id="pit" name="pit" type="number" min="100" max="3000" step="50" value="1400" form="f"></div></div>
+      <div class="field"><label for="overhead">Overhead</label><div class="unit" data-unit="mm"><input class="input" id="overhead" name="overhead" type="number" min="1" max="8000" step="any" value="4300" form="f"></div></div>
     </div>
   </div>
   <div class="group">
     <h2>Floors</h2>
     <div class="field"><label for="floorHeightMode">Floor height dimensions</label>
-      <select class="input" id="floorHeightMode" form="f"><option value="uniform">Same height for all floors</option><option value="individual">Set floor by floor</option></select>
+      <select class="input" id="floorHeightMode" form="f"><option value="uniform">Same height for all floors</option><option value="individual">Set floor by floor</option><option value="part">Not all floors measured</option></select>
     </div>
-    <div class="field"><label for="floorDimensionDisplay">Floor-by-floor display</label>
+    <div class="field" id="floorDisplayField"><label for="floorDimensionDisplay">Floor-by-floor display</label>
       <select class="input" id="floorDimensionDisplay" form="f"><option value="show">Show floor-by-floor dimensions</option><option value="hide">Hide floor-by-floor dimensions</option></select>
     </div>
     <div class="row">
       <div class="field"><label for="floors">Stops</label><input class="input" id="floors" name="floors" type="number" min="2" max="40" step="1" value="3" form="f"></div>
       <div class="field"><label for="floorToFloor" id="floorToFloorLabel">Floor-to-floor height</label><div class="unit" data-unit="mm"><input class="input" id="floorToFloor" name="floorToFloor" type="number" min="2600" max="6000" step="50" value="3400" form="f"></div></div>
     </div>
+    <div class="field" id="travelField" hidden><label for="travelMeasured">Total travel, first to last floor</label><div class="unit" data-unit="mm"><input class="input" id="travelMeasured" type="number" min="2000" max="320000" step="1" form="f"></div></div>
     <p class="floor-mode-help" id="floorModeHelp">This height is applied to every floor.</p>
-    <div class="floorlist" id="floorlist" hidden></div>
+    <details class="floor-details" id="floorDetails" hidden><summary id="floorSummary">Floor heights</summary><div class="floorlist" id="floorlist"></div></details>
   </div>
+  <div class="group safety-form" id="safetyForm"><h2>Safety and brochure</h2></div>
   <div class="notes" id="notes"></div>
   <div class="actions">
     <button class="btn btn-primary" id="share" type="button">Copy link for customer</button>
@@ -873,19 +310,18 @@ textarea.input { min-height: 90px; resize: vertical; }
   </section>
 </div>
 <div class="viewport">
-  <img class="brandmark" src="./assets/schneider-logo.jpg" alt="Schneider Lift (Thailand) Co., Ltd.">
-  <div class="jobcard" id="jobcard">
-    <p class="jobname" data-j="project"></p>
-    <p class="jobmeta"><span data-j="liftNo"></span><span data-j="location"></span><span data-j="modelName"></span></p>
-  </div>
+  <div class="viewport-head"><div class="jobcard" id="jobcard">
+    <p class="jobname" data-j="project" translate="no"></p>
+    <p class="jobmeta" translate="no"><span data-j="liftNo"></span><span data-j="location"></span><span data-j="modelName"></span></p>
+  </div></div>
   <three-d-stage name="schneider-elevator" background="#f3f2f2"></three-d-stage>
   <div class="labels" id="labels"></div>
   <div class="toggle customer">
     <button class="btn btn-secondary" id="playView" type="button" aria-pressed="true">Pause</button>
     <button class="btn btn-secondary" id="dims" type="button" aria-pressed="true">Dimensions on</button>
   </div>
-  <div class="toast" id="toast">Link copied</div>
 </div>
+<div class="spec-area">
 <dl class="spec" id="spec" tabindex="0" aria-label="Configured elevator specifications">
   <div><dt>Project name</dt><dd data-k="projectTxt">Not entered</dd></div>
   <div><dt>Elevator model</dt><dd data-k="elevatorTypeTxt">MR — machine room</dd></div>
@@ -902,11 +338,17 @@ textarea.input { min-height: 90px; resize: vertical; }
   <div><dt>Opening sides</dt><dd data-k="entrancesTxt">1 side — front</dd></div>
   <div><dt>Door clear open</dt><dd data-k="doorOpen">1,100 mm</dd></div>
   <div><dt>Roping</dt><dd data-k="ropingTxt">1 : 1</dd></div>
+  <div hidden><dt>Work</dt><dd data-k="workTxt">New lift</dd></div>
+  <div hidden><dt>Lifts</dt><dd data-k="liftsTxt">Single lift</dd></div>
+  <div hidden><dt>Existing parts that stay</dt><dd data-k="keptTxt"></dd></div>
   <div style="display:none"><dt>Model</dt><dd data-k="modelTxt"></dd></div>
   <div data-fh=""><dt>Floor 1 → 2</dt><dd>3,400</dd></div>
   <div data-fh=""><dt>Floor 2 → 3</dt><dd>3,400</dd></div>
 </dl>
-<button class="model-next" id="modelNext" type="button"><b>เลือกวัสดุตกแต่งห้องโดยสาร</b><span>Choose your cabin finishes →</span></button>
+<section class="safety" id="safety" aria-label="Safety and standards" hidden></section>
+</div>
+<button class="model-next" id="modelNext" type="button"><img id="modelNextPhoto" alt=""><span><b lang="th">ดูห้องโดยสารของคุณ</b>See your cabin and finishes</span></button>
+<div class="toast" id="toast" role="status"></div>
 <section class="manufacturer-page" id="manufacturerPage" aria-label="Manufacturer drawings and specifications"></section>
 <script src="./assets/bundle/3d7f3d19-d30f-4ed1-8e49-9da8611ef3c7.js"></script>
 <script type="module">
@@ -924,10 +366,17 @@ import { createFloorTrip } from './assets/floor-trip.mjs';
 import { createSpeedPlanner } from './assets/speed-planner.mjs';
 import { LANDING_DOOR_OPTIONS, normalizeLandingDoorFinish } from './assets/landing-doors.mjs';
 import { updateCabinPreview } from './assets/cabin-preview.mjs';
-import { RIDE, changedFinishes, decodeQuoted, encodeQuoted, flight, loadAreaCheck, pickFinishes } from './assets/cabin-studio-data.mjs';
-import { mountCabinStudio } from './assets/cabin-studio-ui.mjs';
+import { mountSafety, packSafety, unpackSafety } from './assets/safety-spec.mjs';
+import { metresPerMinute, mountSpeed, quotedPersons, setSpeed, speedText, usualPersons } from './assets/lift-range.mjs';
+import { RIDE, flight, loadAreaCheck } from './assets/cabin-studio-data.mjs';
+import { mountCabinStudio, productPhoto } from './assets/cabin-studio-ui.mjs';
 import { inspectOverhead } from './assets/overhead-policy.mjs';
-import { createManufacturerUI, sanitizeManufacturer } from './assets/manufacturer.mjs';
+import { createManufacturerUI, jobOf, sanitizeManufacturer, usedManufacturer } from './assets/manufacturer.mjs';
+import { isUsualJob, jobText, mountJob, packJob, unpackJob } from './assets/job-scope.mjs';
+import { floorLines, packUnmeasured, sanitizeUnmeasured, shareFloors, unpackUnmeasured } from './assets/floor-heights.mjs';
+import { createHistory, mountHistory, staffDevice } from './assets/lift-history.mjs';
+  import { createTranslator, mountLanguage } from './assets/language.mjs';
+  import { WORDS, RULES } from './assets/thai.mjs';
 
 // All sizes in mm (UI units); converted to meters inside.
 const DEFAULTS = {
@@ -945,15 +394,17 @@ const DEFAULTS = {
 // Clamp user sizes to what physically fits; returns {params, notes[]}
 function normalize(opts = {}) {
   const P = { ...DEFAULTS, ...opts }, notes = [];
+  // Limits below only keep the drawing buildable. Labels and lists always show the numbers as quoted.
+  P.given = opts.given || Object.fromEntries(['carW', 'carD', 'carH', 'doorW', 'doorH', 'shaftW', 'shaftD', 'pit', 'overhead'].map(key => [key, +P[key]]));
   P.landingDoorFinish = normalizeLandingDoorFinish(P.landingDoorFinish);
   P.elevatorType = P.elevatorType === 'mrl' ? 'mrl' : 'mr';
   if (String(P.copFinish || '').toUpperCase() === 'COP-LISA20') P.copFinish = 'COP-01';
   P.floors = Math.min(40, Math.max(2, Math.round(P.floors || 2)));
-  if (P.carW > P.shaftW - 360) { P.carW = P.shaftW - 360; notes.push(`Car width limited to ${P.carW} mm (shaft − 360)`); }
-  if (P.carD > P.shaftD - 460) { P.carD = P.shaftD - 460; notes.push(`Car depth limited to ${P.carD} mm (shaft − 460)`); }
-  if (P.doorW > P.carW - 200) { P.doorW = P.carW - 200; notes.push(`Door width limited to ${P.doorW} mm (car − 200)`); }
+  if (P.carW > P.shaftW - 360) { P.carW = P.shaftW - 360; notes.push(`Car width drawn at ${P.carW} mm (shaft − 360). Your ${P.given.carW} mm is kept.`); }
+  if (P.carD > P.shaftD - 460) { P.carD = P.shaftD - 460; notes.push(`Car depth drawn at ${P.carD} mm (shaft − 460). Your ${P.given.carD} mm is kept.`); }
+  if (P.doorW > P.carW - 200) { P.doorW = P.carW - 200; notes.push(`Door width drawn at ${P.doorW} mm (car − 200). Your ${P.given.doorW} mm is kept.`); }
   const minCarH = P.doorH + 200;
-  if (P.carH < minCarH) { P.carH = minCarH; notes.push(`Car height raised to ${P.carH} mm (door height + 200)`); }
+  if (P.carH < minCarH) { P.carH = minCarH; notes.push(`Car height drawn at ${P.carH} mm (door height + 200). Your ${P.given.carH} mm is kept.`); }
   P.carH = Math.min(3200, P.carH);
   P.doorType = P.doorType === 'side' ? 'side' : 'center';
   const allowed = P.doorType === 'center' ? [2, 4] : [1, 2, 3];
@@ -962,7 +413,7 @@ function normalize(opts = {}) {
   P.entrances = +P.entrances === 2 ? 2 : 1;
   P.roping = +P.roping === 2 ? 2 : 1;
   P.floorDimensionDisplay = P.floorDimensionDisplay === 'hide' ? 'hide' : 'show';
-  if (P.pit < 1200) { P.pit = 1200; notes.push('Pit raised to 1200 mm minimum'); }
+  if (P.pit < 1200) { P.pit = 1200; notes.push(`Pit drawn at 1200 mm. Your ${P.given.pit} mm is kept; a pit this shallow needs an engineer's check.`); }
   const overhead = inspectOverhead(P.overhead, P.elevatorType);
   if (!overhead.valid) throw new RangeError(overhead.error);
   P.overhead = overhead.value;
@@ -970,7 +421,9 @@ function normalize(opts = {}) {
   // per-floor heights: array of (floors-1) values; fill missing from floorToFloor, clamp each
   const minF = P.doorH + 500, fh = Array.isArray(P.floorHeights) ? P.floorHeights.slice(0, P.floors - 1) : [];
   while (fh.length < P.floors - 1) fh.push(P.floorToFloor);
-  P.floorHeights = fh.map((v, i) => { v = +v || P.floorToFloor; if (v < minF) { notes.push(`Floor ${i + 1}→${i + 2} raised to ${minF} mm`); return minF; } return v; });
+  const raised = [];
+  P.floorHeights = fh.map((v, i) => { v = +v || P.floorToFloor; if (v < minF) { raised.push(`${i + 1}→${i + 2}`); return minF; } return v; });
+  if (raised.length) notes.push(raised.length > 3 ? `${raised.length} floors raised to ${minF} mm` : `Floor ${raised.join(', ')} raised to ${minF} mm`);
   P.floorToFloor = P.floorHeights[0];
   return { params: P, notes };
 }
@@ -1384,13 +837,14 @@ function buildElevator(opts = {}) {
   // ---- traveling cable
   const cx0 = cw * 0.3, jx = W - 0.07, jz = fz - 0.02;
   const cableCurve = (y) => {
-    const lo = Math.min(y - 0.32, jy) - 1.6;
+    const lo = Math.max(0.14, Math.min(y - 0.32, jy) - 1.6); // the loop stays clear of the pit floor
     return new THREE.CatmullRomCurve3([
       new THREE.Vector3(cx0, y - 0.32, fz - 0.25), new THREE.Vector3(cx0 + 0.1, (y - 0.32 + lo) / 2, fz - 0.15),
       new THREE.Vector3((cx0 + jx) / 2, lo, jz - 0.05), new THREE.Vector3(jx - 0.04, (lo + jy) / 2, jz),
       new THREE.Vector3(jx, jy, jz)]);
   };
-  rig.cable = add('traveling_cable', new THREE.TubeGeometry(cableCurve(yc), 48, 0.022, 10, false), M.rubber, 0, 0, 0);
+  rig.cableShape = y => flatCable(cableCurve(y));
+  rig.cable = add('traveling_cable', rig.cableShape(yc), M.rubber, 0, 0, 0);
   box('junction_box', M.steel, 0.12, 0.3, 0.16, jx, jy + 0.15, jz);
 
   Object.assign(rig, { car, cwt, yc, cy, ys, floors, R, open, pw, cableCurve, brake: [rig.brakeTop, rig.brakeBot], bR, params: P, top: TOP,
@@ -1398,6 +852,17 @@ function buildElevator(opts = {}) {
   g.userData.rig = rig;
   g.position.y = 0.3;
   return g;
+}
+
+// Flat travelling cable, 56 x 9 mm, its broad side facing across the shaft.
+function flatCable(curve, steps = 56) {
+  const edge = [[-0.028, -0.0045], [0.028, -0.0045], [0.028, 0.0045], [-0.028, 0.0045]], out = [[0, -1], [1, 0], [0, 1], [-1, 0]], position = [], normal = [], index = [], side = new THREE.Vector3(), across = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= steps; i++) {
+    const p = curve.getPoint(i / steps), t = curve.getTangent(i / steps); across.crossVectors(t, z).normalize(); side.crossVectors(across, t).normalize();
+    for (let k = 0; k < 4; k++) for (const e of [edge[k], edge[(k + 1) % 4]]) { for (const axis of ['x', 'y', 'z']) { position.push(p[axis] + side[axis] * e[0] + across[axis] * e[1]); normal.push(side[axis] * out[k][0] + across[axis] * out[k][1]); } }
+    if (i) for (let k = 0; k < 4; k++) { const a = (i - 1) * 8 + k * 2, b = i * 8 + k * 2; index.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); geometry.setIndex(index); return geometry;
 }
 
 // Pose the rig: car floor height, door opening 0..1, which landing's doors move with the car, brake lift 0..1
@@ -1414,7 +879,7 @@ function poseElevator(g, carY, doorAmt, doorFloor, brakeOpen = 0) {
   r.hoistDoors.forEach(o => { o.mesh.position.x = o.x0 + (o.floor === doorFloor ? o.travel * doorAmt : 0) + (o.dx || 0); });
   r.indicators.forEach(o => { o.mat.emissiveIntensity = o.floor === doorFloor ? 1.2 : 0.08; });
   r.cable.geometry.dispose();
-  r.cable.geometry = new THREE.TubeGeometry(r.cableCurve(carY), 48, 0.022, 10, false);
+  r.cable.geometry = r.cableShape(carY);
 }
 
 // Shared motion cycle: returns a pose {y, door, doorFloor, brake} for time t; visits every floor up then down.
@@ -1524,6 +989,7 @@ const FINISH_LIBRARIES = [
   const realism = createModelRealism(THREE, GLTFLoader, stage, { onChange: () => presentation.refreshVisibility() });
   const light = createModelLight(THREE, stage, { onStrength: realism.setTraced });
   const presentation = createModelPresentation(THREE, stage, realism, light); stage.light = light;
+  mountSpeed(document.getElementById('speed'));
   const speedPlanner = createSpeedPlanner(document.getElementById('speed').closest('.field'));
   const form = document.getElementById('f'), notesEl = document.getElementById('notes'), spec = document.getElementById('spec');
   const overheadNotice = document.createElement('p'); overheadNotice.className = 'notes'; overheadNotice.id = 'overhead-notice'; overheadNotice.setAttribute('role', 'status');
@@ -1541,7 +1007,15 @@ const FINISH_LIBRARIES = [
   const floorlist = document.getElementById('floorlist'), labelsEl = document.getElementById('labels');
   const ids = ['elevatorType', 'capacity', 'speed', 'carW', 'carD', 'carH', 'doorW', 'doorType', 'doorPanels', 'entrances', 'roping', 'shaftW', 'shaftD', 'pit', 'overhead', 'floors', 'floorToFloor', 'floorHeightMode', 'floorDimensionDisplay', 'cabinStyle', 'cabinSelected', 'ceilingFinish', 'floorFinish', 'handrailFinish', 'hallButtonFinish', 'copFinish', 'controllerFinish', 'landingDoorFinish'];
   const textIds = ['project', 'liftNo', 'location', 'modelName'];
-  let manufacturerState = null, quotationContext = null, configuredDoorHeight = 2100;
+  let persons = 0, manufacturerState = null, quotationContext = null, configuredDoorHeight = 2100;
+  /** The typed door height; a number that is still being typed, or cannot be a door, leaves the last good one in use. */
+  const doorHInput = document.getElementById('doorH'), doorHError = document.getElementById('doorHError');
+  const setDoorHeight = value => { configuredDoorHeight = Number(value); doorHInput.value = String(configuredDoorHeight); doorHError.hidden = true; };
+  const typedDoorHeight = () => {
+    const value = Number(doorHInput.value), good = value >= Number(doorHInput.min) && value <= Number(doorHInput.max);
+    if (good) configuredDoorHeight = value;
+    doorHError.hidden = good; doorHError.textContent = `Enter a door height from ${doorHInput.min} to ${doorHInput.max} mm. ${configuredDoorHeight} mm is still used.`;
+  };
   const manufacturerUI = createManufacturerUI(document.getElementById('manufacturerPage'), state => {
     manufacturerState = state;
     clearTimeout(timer);
@@ -1582,10 +1056,14 @@ const FINISH_LIBRARIES = [
     'floorToFloor', 'floorHeightMode', 'floorDimensionDisplay', 'cabinStyle', 'ceilingFinish', 'floorFinish',
     'handrailFinish', 'hallButtonFinish', 'copFinish', 'controllerFinish', 'floorHeights', 'cabinSelected', 'elevatorType',
     // Append only: existing v2 customer QR codes rely on the preceding indexes.
-    'landingDoorFinish',
+    'landingDoorFinish', 'safety', 'persons', 'job', 'unmeasured',
   ];
   const compactConfigValue = (key, source) => {
     const value = source[key];
+    if (key === 'safety') return packSafety(value);
+    if (key === 'persons') return quotedPersons(value) === usualPersons(source.capacity) ? 0 : quotedPersons(value); // the usual number needs no space
+    if (key === 'job') return packJob(value);
+    if (key === 'unmeasured') return source.floorHeightMode === 'individual' ? packUnmeasured(value) : 0;
     if (key === 'doorType') return value === 'side' ? 's' : 'c';
     if (key === 'floorHeightMode') return value === 'individual' ? 'i' : 'u';
     if (key === 'floorDimensionDisplay') return value === 'hide' ? 'h' : 's';
@@ -1598,9 +1076,11 @@ const FINISH_LIBRARIES = [
     return value ?? 0;
   };
   const encodeCompactConfig = (value) => {
-    const source = { ...DEFAULTS, project: '', modelName: '', ...value };
-    const keys = normalizeLandingDoorFinish(source.landingDoorFinish) === 'none' ? COMPACT_CONFIG_KEYS.slice(0, -1) : COMPACT_CONFIG_KEYS;
-    return encodeConfig([2, ...keys.map(key => compactConfigValue(key, source))]);
+    const source = { ...DEFAULTS, persons: 0, project: '', modelName: '', ...value };
+    const values = COMPACT_CONFIG_KEYS.map(key => compactConfigValue(key, { ...source, landingDoorFinish: normalizeLandingDoorFinish(source.landingDoorFinish) }));
+    // Unused fields added after the first QR codes stay out, so older quotations keep the same code.
+    while (values.length > COMPACT_CONFIG_KEYS.indexOf('landingDoorFinish') && values.at(-1) === 0) values.pop();
+    return encodeConfig([2, ...values]);
   };
   const decodeCompactConfig = (value) => {
     const packed = decodeConfig(value);
@@ -1609,6 +1089,9 @@ const FINISH_LIBRARIES = [
     COMPACT_CONFIG_KEYS.forEach((key, index) => {
       let decoded = packed[index + 1];
       if (decoded == null) return;
+      if (key === 'safety') decoded = unpackSafety(decoded);
+      if (key === 'job') decoded = unpackJob(decoded);
+      if (key === 'unmeasured') decoded = unpackUnmeasured(decoded);
       if (key === 'doorType') decoded = decoded === 's' ? 'side' : 'center';
       else if (key === 'floorHeightMode') decoded = decoded === 'i' ? 'individual' : 'uniform';
       else if (key === 'floorDimensionDisplay') decoded = decoded === 'h' ? 'hide' : 'show';
@@ -1626,14 +1109,22 @@ const FINISH_LIBRARIES = [
     o.landingDoorFinish = normalizeLandingDoorFinish(o.landingDoorFinish);
     textIds.forEach(id => o[id] = document.getElementById(id).value);
     o.doorH = configuredDoorHeight;
-    if (manufacturerState) o.manufacturer = manufacturerState;
+    if (usedManufacturer(manufacturerState)) o.manufacturer = manufacturerState;
+    if (!isUsualJob(jobUI.value())) o.job = jobUI.value();
     if (quotationContext) o.quotationContext = quotationContext;
-    o.floorHeights = o.floorHeightMode === 'individual'
+    if (safetyUI.value()) o.safety = safetyUI.value();
+    if (persons) o.persons = persons;
+    if (o.floorHeightMode === 'part') {
+      // Sent as ordinary floor heights that add up to the measured travel, so every program reads the same total.
+      const shared = sharedFloors(); o.floorHeightMode = 'individual'; o.floorHeights = shared.heights;
+      if (shared.unmeasured) { o.unmeasured = shared.unmeasured; o.floorDimensionDisplay = 'hide'; }
+    } else o.floorHeights = o.floorHeightMode === 'individual'
       ? [...floorlist.querySelectorAll('input')].map(i => +i.value)
       : Array(Math.max(1, Math.round(o.floors) - 1)).fill(o.floorToFloor);
     return o;
   };
   // panel choices depend on the door type
+  const safetyUI = mountSafety({ form: document.getElementById('safetyForm'), view: document.getElementById('safety'), clean: new URLSearchParams(location.search).get('panel') === '0' });
   const syncPanels = (keep) => {
     const t = document.getElementById('doorType').value, sel = document.getElementById('doorPanels');
     const opts = t === 'center' ? [2, 4] : [1, 2, 3], want = keep ?? +sel.value;
@@ -1641,11 +1132,31 @@ const FINISH_LIBRARIES = [
     sel.value = opts.includes(want) ? want : opts[0];
   };
   syncPanels(2);
+  const jobUI = mountJob({ work: document.getElementById('jobWork'), lifts: document.getElementById('jobLifts'), parts: document.getElementById('jobParts'), onChange: () => { clearTimeout(timer); timer = setTimeout(rebuild, 60); } });
+  jobUI.fill(null);
+  const floorMode = document.getElementById('floorHeightMode'), travelInput = document.getElementById('travelMeasured'), floorDetails = document.getElementById('floorDetails');
+  const floorInputs = () => [...floorlist.querySelectorAll('input')], stopCount = () => Math.min(40, Math.max(2, Math.round(+document.getElementById('floors').value || 2)));
+  const sharedFloors = () => shareFloors({ count: stopCount() - 1, travel: travelInput.value, usual: document.getElementById('floorToFloor').value, given: floorInputs().map(i => i.value) });
+  let shownFloorMode = 'uniform';
+  /** Labels and help for the chosen way of giving floor heights. */
   const syncFloorMode = () => {
-    const individual = document.getElementById('floorHeightMode').value === 'individual';
-    floorlist.hidden = !individual;
-    document.getElementById('floorToFloorLabel').textContent = individual ? 'Default for new floors' : 'Floor-to-floor height';
-    document.getElementById('floorModeHelp').textContent = individual ? 'Enter a different height for every floor pair.' : 'This height is applied to every floor.';
+    const mode = floorMode.value, part = mode === 'part', individual = mode === 'individual';
+    if (part && shownFloorMode === 'uniform') floorInputs().forEach(i => { i.value = ''; });
+    if (individual && shownFloorMode === 'part') { const { heights } = sharedFloors(); floorInputs().forEach((i, at) => { i.value = i.value || heights[at]; }); }
+    if (mode !== shownFloorMode) floorDetails.open = individual;
+    shownFloorMode = mode;
+    floorDetails.hidden = !individual && !part; document.getElementById('travelField').hidden = !part; document.getElementById('floorDisplayField').hidden = part;
+    document.getElementById('floorToFloorLabel').textContent = part ? 'Usual floor height' : individual ? 'Default for new floors' : 'Floor-to-floor height';
+    syncFloorHelp();
+  };
+  const syncFloorHelp = () => {
+    const help = document.getElementById('floorModeHelp'), mode = floorMode.value;
+    if (mode !== 'part') { help.textContent = mode === 'individual' ? 'Enter a different height for every floor pair.' : 'This height is applied to every floor.'; document.getElementById('floorSummary').textContent = 'Floor heights'; return; }
+    const { heights, unmeasured, problem } = sharedFloors(), open = unmeasured?.floors ?? [], count = heights.length;
+    help.textContent = problem || (!open.length ? 'Every floor is measured.' : unmeasured.travel ? `${open.length} floors not measured: about ${heights[open[0]].toLocaleString('en-US')} mm each, so the total stays exact.` : `Type the total travel if you have it. Until then ${open.length} floors use the usual height.`);
+    help.classList.toggle('safety-warning', !!problem);
+    document.getElementById('floorSummary').textContent = `Floors you measured (${count - open.length} of ${count})`;
+    floorInputs().forEach((input, i) => { input.placeholder = open.includes(i) ? `≈ ${heights[i]}` : ''; });
   };
   const search = new URLSearchParams(location.search);
   const embedded = search.get('embed') === '1' && window.parent !== window;
@@ -1672,6 +1183,8 @@ const FINISH_LIBRARIES = [
   const clean = search.get('panel') === '0';
   if (clean) document.body.classList.add('clean');
   if (clean && activePage !== 'manufacturer') document.getElementById('manufacturerStep').hidden = true;
+  // A lift typed on this page keeps its numbers in the address too; only one that came from outside saves itself.
+  const typedHere = history.state?.typed ?? !(search.has('s') || search.has('c'));
   // Load a compact customer configuration (?s=) or a legacy/full editor configuration (?c=).
   try {
     const s = search.get('s');
@@ -1679,8 +1192,12 @@ const FINISH_LIBRARIES = [
     if (s || c) {
       const o = s ? decodeCompactConfig(s) : decodeConfig(c);
       if (o.manufacturer) manufacturerState = sanitizeManufacturer(o.manufacturer);
+      jobUI.fill(jobOf(o));
       if (o.quotationContext && typeof o.quotationContext === 'object') quotationContext = o.quotationContext;
-      if (Number.isFinite(Number(o.doorH)) && Number(o.doorH) > 0) configuredDoorHeight = Number(o.doorH);
+      if (o.safety) safetyUI.fill(o.safety);
+      persons = quotedPersons(o.persons);
+      setSpeed(document.getElementById('speed'), o.speed);
+      if (Number.isFinite(Number(o.doorH)) && Number(o.doorH) > 0) setDoorHeight(o.doorH);
       o.landingDoorFinish = normalizeLandingDoorFinish(o.landingDoorFinish);
       if (String(o.copFinish || '').toUpperCase() === 'COP-LISA20') o.copFinish = 'COP-01';
       if (!o.floorHeightMode && Array.isArray(o.floorHeights)) o.floorHeightMode = new Set(o.floorHeights.map(Number)).size > 1 ? 'individual' : 'uniform';
@@ -1690,9 +1207,18 @@ const FINISH_LIBRARIES = [
       if (typeof o.cabinSelected === 'boolean') o.cabinSelected = Number(o.cabinSelected);
       [...ids, ...textIds].forEach(id => { if (o[id] != null) document.getElementById(id).value = o[id]; });
       if (Array.isArray(o.floorHeights)) syncFloorListFrom(o.floorHeights);
+      showUnmeasured(o);
     }
   } catch (e) { console.warn('Could not load shared configuration', e); }
   syncFloorMode();
+  /** A saved lift with floors nobody measured opens in that way again: blanks stay blank, the measured total comes back. */
+  function showUnmeasured(o) {
+    const open = o.floorHeightMode === 'individual' && Array.isArray(o.floorHeights) ? sanitizeUnmeasured(o.unmeasured, o.floorHeights.length) : null;
+    if (!open) { travelInput.value = ''; return; }
+    floorMode.value = shownFloorMode = 'part'; floorDetails.open = false; document.getElementById('floorDimensionDisplay').value = 'show';
+    travelInput.value = open.travel ? o.floorHeights.reduce((sum, height) => sum + Number(height), 0) : '';
+    floorInputs().forEach((input, i) => { if (open.floors.includes(i)) input.value = ''; });
+  }
   function syncFloorListFrom(arr) { floorlist.innerHTML = ''; arr.forEach((rawValue, i) => { const v = Number(rawValue); if (!Number.isFinite(v)) return; floorlist.insertAdjacentHTML('beforeend', `<div class="field"><label for="fh${i}">Floor ${i + 1} → ${i + 2}</label><div class="unit" data-unit="mm"><input class="input" id="fh${i}" type="number" min="2600" max="8000" step="50" value="${v}" form="f"></div></div>`); }); }
   let model = null, dims = null, cycle = null, running = true, showDims = true, timer, shareUrl = location.href, canonicalCustomerUrl = location.href, currentCode = '', currentCompactCode = '';
   let trip = null, currentPose = null, manualTrip = false, queuedFloor = null;
@@ -1738,11 +1264,12 @@ const FINISH_LIBRARIES = [
         card.setAttribute('aria-pressed', String(selected));
       });
     });
-    document.querySelector('[data-decor="project"]').textContent = String(config.project || '').trim() || 'Not entered';
+    const projectName = String(config.project || '').trim(), projectCell = document.querySelector('[data-decor="project"]'); projectCell.textContent = projectName || 'Not entered'; projectCell.translate = !projectName;
     // SC-C-A can illustrate finishes without being specified on the quote.
     const cabinSummary = document.querySelector('[data-decor="cabin"]');
     cabinSummary.previousElementSibling.textContent = config.cabinSelected ? 'Cabin' : 'Cabin preview';
     cabinSummary.textContent = option.id;
+    document.getElementById('modelNextPhoto').src = productPhoto(option.id);
     const finishLabel = id => id && id !== 'none' ? id : 'Not selected';
     const syncOptionalSummary = (category, id) => {
       const node = document.querySelector(`[data-decor="${category}"]`);
@@ -1758,18 +1285,7 @@ const FINISH_LIBRARIES = [
     syncOptionalSummary('controller', config.controllerFinish);
     syncOptionalSummary('landingDoor', config.landingDoorFinish);
   };
-  // Customers can restyle the quoted lift; ?b= remembers what was quoted once they change it.
-  const quotedFinishes = decodeQuoted(search.get('b')) || pickFinishes(read());
-  const studioUI = mountCabinStudio({
-    preview: document.querySelector('.decor-preview'), main: document.querySelector('.decor-main'), clean, embedded, quoted: quotedFinishes,
-    cabins: CABIN_OPTIONS, libraries: FINISH_LIBRARIES,
-    onPick: choices => {
-      for (const [key, value] of Object.entries(choices)) document.getElementById(key).value = value;
-      if ('cabinStyle' in choices && !('cabinSelected' in choices)) document.getElementById('cabinSelected').value = '1';
-      clearTimeout(timer); rebuild();
-    },
-    onCopy: () => copyCustomerLink(),
-  });
+  const studioUI = mountCabinStudio({ preview: document.querySelector('.decor-preview'), main: document.querySelector('.decor-main'), clean, embedded, cabins: CABIN_OPTIONS, libraries: FINISH_LIBRARIES });
   const updateUrls = () => {
     if (!currentCode || !currentCompactCode) return;
     const pagePart = activePage === 'manufacturer' ? '&page=manufacturer' : activePage === 'decoration' ? '&page=decoration' : '';
@@ -1779,10 +1295,9 @@ const FINISH_LIBRARIES = [
     if (embedded && bridgeInstanceId) embedParams.set('instanceId', bridgeInstanceId);
     const embedPart = embedParams.size ? `&${embedParams}` : '';
     const stateCode = clean && activePage !== 'manufacturer' ? `s=${currentCompactCode}` : `c=${currentCode}`;
-    const quotedPart = clean && !embedded && changedFinishes(quotedFinishes, pickFinishes(read())).length ? `&b=${encodeQuoted(quotedFinishes)}` : '';
-    history.replaceState(null, '', `?${stateCode}${quotedPart}${clean ? '&panel=0' : ''}${pagePart}${embedPart}`);
+    history.replaceState({ typed: typedHere }, '', `?${stateCode}${clean ? '&panel=0' : ''}${pagePart}${embedPart}`);
     canonicalCustomerUrl = `${location.origin}${location.pathname}?s=${currentCompactCode}&panel=0`;
-    shareUrl = `${canonicalCustomerUrl}${quotedPart}${pagePart}`;
+    shareUrl = `${canonicalCustomerUrl}${pagePart}`;
   };
   const setPage = (page) => {
     if (page === 'manufacturer') { clearTimeout(timer); rebuild('manufacturer-view'); }
@@ -1871,10 +1386,10 @@ const FINISH_LIBRARIES = [
   let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(reframe, 120); }).observe(document.querySelector('.viewport'));
   // one input per floor-to-floor gap; keeps values the user already typed
   const syncFloorList = (n, def) => {
-    const cur = [...floorlist.querySelectorAll('input')].map(i => +i.value);
+    const part = floorMode.value === 'part', cur = floorInputs().map(i => (part ? i.value : +i.value));
     floorlist.innerHTML = '';
     for (let i = 0; i < n - 1; i++) {
-      const v = cur[i] ?? def;
+      const v = cur[i] ?? (part ? '' : def);
       floorlist.insertAdjacentHTML('beforeend', `<div class="field"><label for="fh${i}">Floor ${i + 1} → ${i + 2}</label><div class="unit" data-unit="mm"><input class="input" id="fh${i}" type="number" min="2600" max="8000" step="50" value="${v}" form="f"></div></div>`);
     }
   };
@@ -1899,7 +1414,7 @@ const FINISH_LIBRARIES = [
     const releasedMaterials = new Set(), releasedTextures = new Set();
     old?.traverse(o => { o.geometry?.dispose?.(); for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {if(!m || m.userData.sharedPresentation || releasedMaterials.has(m))continue;releasedMaterials.add(m);for(const value of Object.values(m))if(value?.isTexture&&!releasedTextures.has(value)){value.dispose();releasedTextures.add(value);}m.dispose?.();} });
     dims?.parent?.remove(dims); dims?.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
-    dims = buildDimensions(THREE, model, labelsEl, { travel: P.floorHeights.reduce((a, b) => a + b, 0), stops: P.floors, showFloorDimensions: P.floorDimensionDisplay !== 'hide' });
+    dims = buildDimensions(THREE, model, labelsEl, { travel: P.floorHeights.reduce((a, b) => a + b, 0), stops: P.floors, unmeasured: P.unmeasured, showFloorDimensions: P.unmeasured || P.floorDimensionDisplay !== 'hide' });
     dims.visible = showDims; labelsEl.style.display = showDims ? '' : 'none';
     stage._scene.add(dims);
     presentation.attach(model, dims, labelsEl);
@@ -1912,29 +1427,35 @@ const FINISH_LIBRARIES = [
     updateTravel();
     // Fit the actual starting pose, including when rebuilding in Cabin/Door view.
     reframe();
-    const persons = Math.max(1, Math.round(P.capacity / 75));
-    document.getElementById('persons').value = persons;
+    P.persons = persons || usualPersons(P.capacity);
+    const personsInput = document.getElementById('persons');
+    if (document.activeElement !== personsInput) personsInput.value = P.persons;
+    const shown = { ...P, ...P.given };
     const travel = P.floorHeights.reduce((a, b) => a + b, 0);
-    syncDecorationUI(P);
-    studioUI.update(P);
+    syncDecorationUI(shown);
+    studioUI.update(shown);
+    const load = loadAreaCheck(shown);
+    safetyUI.update(load);
     if (!clean) {
-      const load = loadAreaCheck(P);
       if (load && !load.ok) notesEl.insertAdjacentHTML('beforeend', `<span>Check load: a ${load.area.toFixed(2)} m² car normally needs about ${fmt(load.neededKg)} kg, not ${fmt(P.capacity)} kg (EN 81-20 allows up to ${load.limit.toFixed(2)} m²). Staff note only — not shown to the customer.</span>`);
     }
-    manufacturerUI.update(raw, notes);
+    manufacturerUI.update(raw, notes.filter(note => !note.includes(' drawn at '))); // those are about the 3D model; the factory drawing uses the entered sizes
     const set = (k, v) => spec.querySelector(`[data-k="${k}"]`).textContent = v;
     document.getElementById('modelHeading').textContent = P.elevatorType === 'mrl' ? 'MRL traction elevator' : 'Traction elevator';
     set('elevatorTypeTxt', P.elevatorType === 'mrl' ? 'MRL — machine-room-less' : 'MR — machine room');
-    set('projectTxt', raw.project || 'Not entered'); spec.querySelector('[data-k="projectTxt"]').closest('div').hidden = clean && !raw.project;
-    set('capacity', `${fmt(P.capacity)} kg / ${persons} p.`);
-    set('speedTxt', `${P.speed.toFixed(P.speed % 0.5 ? 2 : 1)} m/s`);
-    set('car', `${fmt(P.carW)} × ${fmt(P.carD)}`);
-    set('carHeightTxt', `${fmt(P.carH)} mm`);
-    set('door', `${fmt(P.doorW)} wide × ${fmt(P.doorH)} high`);
+    set('projectTxt', raw.project || 'Not entered'); const projectCell = spec.querySelector('[data-k="projectTxt"]'); projectCell.translate = !raw.project; projectCell.closest('div').hidden = clean && !raw.project;
+    set('capacity', `${fmt(P.capacity)} kg / ${P.persons} p.`);
+    set('speedTxt', speedText(P.speed));
+    spec.querySelector('[data-k="speedTxt"]').previousElementSibling.textContent = `Speed (${metresPerMinute(P.speed)} m/min)`;
+    set('car', `${fmt(shown.carW)} × ${fmt(shown.carD)}`);
+    set('carHeightTxt', `${fmt(shown.carH)} mm`);
+    set('door', `${fmt(shown.doorW)} wide × ${fmt(shown.doorH)} high`);
     set('doorTypeTxt', `${P.doorType === 'center' ? 'Center-opening' : 'Side-slide'}, ${P.doorPanels} panel${P.doorPanels > 1 ? 's' : ''}`);
     set('entrancesTxt', P.entrances === 2 ? '2 sides — front & rear' : '1 side — front');
-    set('doorOpen', `${fmt(P.doorW)} mm`);
+    set('doorOpen', `${fmt(shown.doorW)} mm`);
     set('ropingTxt', P.roping === 2 ? '2 : 1' : '1 : 1');
+    const job = jobText(jobUI.value()), usual = isUsualJob(jobUI.value());
+    for (const [key, value] of [['workTxt', job.work], ['liftsTxt', job.lifts], ['keptTxt', job.kept]]) { set(key, value); spec.querySelector(`[data-k="${key}"]`).closest('div').hidden = usual || !value; }
     // project header (shown in the customer view)
     const card = document.getElementById('jobcard');
     card.querySelector('[data-j="project"]').textContent = raw.project || '';
@@ -1944,13 +1465,15 @@ const FINISH_LIBRARIES = [
     card.classList.toggle('has', !!(raw.project || raw.liftNo || raw.location || raw.modelName));
     spec.querySelector('[data-k="modelTxt"]').closest('div').style.display = raw.modelName ? '' : 'none';
     set('modelTxt', raw.modelName || '');
-    set('shaft', `${fmt(P.shaftW)} × ${fmt(P.shaftD)}`); set('pitTxt', fmt(P.pit)); set('ohTxt', fmt(P.overhead));
-    set('travel', `${fmt(travel)} mm / ${P.floors}`);
+    set('shaft', `${fmt(P.shaftW)} × ${fmt(P.shaftD)}`); set('pitTxt', fmt(shown.pit)); set('ohTxt', fmt(P.overhead));
+    set('travel', `${P.unmeasured && !P.unmeasured.travel ? 'About ' : ''}${fmt(travel)} mm / ${P.floors}`);
     spec.querySelectorAll('[data-fh]').forEach(e => e.remove());
-    if (P.floorDimensionDisplay !== 'hide') P.floorHeights.forEach((v, i) => spec.insertAdjacentHTML('beforeend', `<div data-fh><dt>Floor ${i + 1} → ${i + 2}</dt><dd>${fmt(v)}</dd></div>`));
+    if (P.unmeasured || P.floorDimensionDisplay !== 'hide') floorLines(P.floorHeights, P.unmeasured).forEach(([name, value]) => spec.insertAdjacentHTML('beforeend', `<div data-fh><dt>${name}</dt><dd>${value}</dd></div>`));
+    syncFloorHelp();
     currentCode = encodeConfig({ ...raw, floorHeights: raw.floorHeights });
     currentCompactCode = encodeCompactConfig({ ...raw, doorH: P.doorH, floorHeights: P.floorHeights });
     updateUrls();
+    liftHistory?.changed();
     bridgeSnapshot = makeBridgeSnapshot(raw, P, notes);
     if (bridgeReady) postBridgeSnapshot('STATE_CHANGED', reason);
   };
@@ -1958,13 +1481,17 @@ const FINISH_LIBRARIES = [
     if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return false;
     const has = key => Object.prototype.hasOwnProperty.call(incoming, key);
     if (has('manufacturer')) manufacturerState = incoming.manufacturer ? sanitizeManufacturer(incoming.manufacturer) : null;
+    if (has('job')) jobUI.fill(incoming.job);
+    if (has('safety')) safetyUI.fill(incoming.safety);
+    if (has('persons')) persons = quotedPersons(incoming.persons);
     if (has('quotationContext')) quotationContext = incoming.quotationContext && typeof incoming.quotationContext === 'object' ? incoming.quotationContext : null;
-    if (has('doorH') && Number.isFinite(Number(incoming.doorH)) && Number(incoming.doorH) > 0) configuredDoorHeight = Number(incoming.doorH);
+    if (has('doorH') && Number.isFinite(Number(incoming.doorH)) && Number(incoming.doorH) > 0) setDoorHeight(incoming.doorH);
     if (has('overhead') && !inspectOverhead(incoming.overhead, incoming.elevatorType).valid) {
       document.getElementById('overhead').value = String(incoming.overhead ?? '');
       rebuild('parent-invalid'); return false;
     }
     const setSelect = (element, value) => {
+      if (element.id === 'speed') { setSpeed(element, value); return; }
       const wanted = String(value);
       if ([...element.options].some(option => option.value === wanted)) element.value = wanted;
     };
@@ -2002,7 +1529,10 @@ const FINISH_LIBRARIES = [
       if (!has('floorHeightMode')) {
         document.getElementById('floorHeightMode').value = new Set(floorHeights).size > 1 ? 'individual' : 'uniform';
       }
+      // The quotation program does not know which floors were measured: keep that while its heights are still ours.
+      const before = floorMode.value === 'part' || shownFloorMode === 'part' ? sharedFloors() : null, mine = before && before.heights.join() === floorHeights.join() ? before.unmeasured : null;
       syncFloorListFrom(floorHeights);
+      showUnmeasured({ floorHeightMode: floorMode.value === 'part' ? 'individual' : floorMode.value, floorHeights, unmeasured: has('unmeasured') ? incoming.unmeasured : mine });
     }
     syncFloorMode();
     rebuild('parent');
@@ -2026,10 +1556,14 @@ const FINISH_LIBRARIES = [
     if(e.target.closest('[data-planning-only]'))return;
     clearTimeout(timer);
     if (e.target.id === 'overhead') validateOverheadInput();
-    if (e.target.id === 'floorToFloor' && document.getElementById('floorHeightMode').value === 'uniform') floorlist.querySelectorAll('input').forEach(i => i.value = e.target.value);
+    if (e.target === doorHInput) typedDoorHeight();
+    if (e.target.id === 'floorToFloor' && floorMode.value === 'uniform') floorlist.querySelectorAll('input').forEach(i => i.value = e.target.value);
     // add/remove floor boxes the moment the stop count changes
     if (e.target.id === 'floors') { const n = Math.min(40, Math.max(2, Math.round(+e.target.value || 2))); syncFloorList(n, +document.getElementById('floorToFloor').value); }
+    if (floorMode.value === 'part') syncFloorHelp();
     if (e.target.id === 'doorType') syncPanels();
+    if (e.target.id === 'capacity') persons = 0; // a new load gets its usual persons
+    if (e.target.id === 'persons') { persons = quotedPersons(e.target.value); if (persons === usualPersons(document.getElementById('capacity').value)) persons = 0; }
     timer = setTimeout(rebuild, 250);
   });
   document.body.addEventListener('change', (e) => {
@@ -2067,7 +1601,7 @@ const FINISH_LIBRARIES = [
   document.getElementById('reset').onclick = () => {
     ids.forEach(id => document.getElementById(id).value = DEFAULTS[id]);
     textIds.forEach(id => document.getElementById(id).value = '');
-    manufacturerState = null; quotationContext = null; configuredDoorHeight = 2100;
+    manufacturerState = null; quotationContext = null; setDoorHeight(DEFAULTS.doorH); safetyUI.fill(null); jobUI.fill(null); travelInput.value = ''; persons = 0;
     syncPanels(DEFAULTS.doorPanels);
     syncFloorMode();
     floorlist.innerHTML = '';
@@ -2087,7 +1621,7 @@ const FINISH_LIBRARIES = [
   };
   const copyCustomerLink = async () => {
     try { await navigator.clipboard.writeText(shareUrl); showToast(clean && !embedded ? 'คัดลอกลิงก์แล้ว ส่งให้ Schneider Lift ได้เลย · Link copied — send it to Schneider Lift' : 'Link copied — send it to the customer'); }
-    catch (e) { prompt('Copy this link', shareUrl); }
+    catch (e) { prompt(document.documentElement.lang === 'th' ? 'คัดลอกลิงก์นี้' : 'Copy this link', shareUrl); }
   };
   let qrReturnFocus = document.getElementById('qr');
   const closeQr = () => { qrDialog.hidden = true; qrReturnFocus?.focus(); };
@@ -2144,6 +1678,17 @@ const FINISH_LIBRARIES = [
     }
     setRun(!running);
   };
+  // Staff only: a customer's phone never keeps lifts, and the quotation program saves its own.
+  const staff = !clean && !embedded; if (staff) staffDevice.mark(localStorage);
+  document.getElementById('saveBar').hidden = !staff;
+  const liftHistory = staff || (clean && !embedded && staffDevice.known(localStorage)) ? mountHistory({
+    bar: document.getElementById('saveBar'), history: createHistory(localStorage), opened: !typedHere, silent: clean, read: () => (currentCode ? read() : null),
+    open: config => { location.href = `?c=${encodeConfig(config)}${activePage === 'model' ? '' : `&page=${activePage}`}`; },
+  }) : null;
+  if (!clean) { // customers read their page as it was sent; staff choose Thai or English
+    const button = document.getElementById('language'); if (staff) document.getElementById('saveBar').append(button);
+    mountLanguage({ button, translate: createTranslator({ WORDS, RULES }), storage: localStorage });
+  }
   rebuild('bootstrap');
   setPage(activePage);
   bridgeReady = true;

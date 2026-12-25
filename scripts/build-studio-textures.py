@@ -56,19 +56,19 @@ def faces():
         im = Image.open(SRC / f'{folder}/{name}.png').convert('RGB').crop(box)
         save(np.asarray(im.resize((round(1400 * im.width / im.height), 1400), Image.LANCZOS), float), OUT / f'panels/{name}.webp', 86)
 
-def thumbs():
-    def one(source, name, box=None, height=150):
+def photos():
+    """Phone-sized copies of the real product photos, for the customer's list of chosen finishes."""
+    def one(source, name, box=None):
         im = Image.open(source).convert('RGBA'); im = im.crop(box) if box else im.crop(im.getchannel('A').getbbox())
         white = Image.new('RGBA', im.size, 'white'); white.alpha_composite(im); white = white.convert('RGB')
-        white.thumbnail((240, height), Image.LANCZOS); path = OUT / f'thumbs/{name}.webp'
-        path.parent.mkdir(parents=True, exist_ok=True); white.save(path, 'WEBP', quality=80, method=6)
-    for f in (ROOT / 'assets/decorations').glob('*.webp'): one(f, f.stem, height=190)
-    for f in (OUT / 'floors').glob('*.webp'): one(f, f.stem)
-    for f in (SRC / 'ceilings').glob('*.png'): one(f, f.stem)
-    for f in (SRC / 'handrails-v2').glob('*.png'): one(f, f.stem.replace('-straight-v2', ''))
-    for name in DOORS: one(SRC / f'landing-doors/{name}.png', name)
-    for name in PANELS: one(OUT / f'panels/{name}.webp', name)
+        white.thumbnail((480, 520), Image.LANCZOS); path = OUT / f'photos/{name}.webp'
+        path.parent.mkdir(parents=True, exist_ok=True); white.save(path, 'WEBP', quality=82, method=6)
+    for f in (ROOT / 'assets/decorations').glob('*.webp'): one(f, f.stem)
+    for folder in ('floors', 'ceilings', 'handrails-v2', 'landing-doors'):
+        for f in (SRC / folder).glob('*.png'): one(f, f.stem.replace('-straight-v2', ''))
+    for name in ('lisa10', 'lisa20', 'lisa21'): one(SRC / f'controllers/{name}.png', name)
+    for name, (folder, box) in PANELS.items(): one(SRC / f'{folder}/{name}.png', name, box)
 
 if __name__ == '__main__':
-    floors(); faces(); thumbs()
+    floors(); faces(); photos()
     files = list(OUT.rglob('*.webp')); print(len(files), 'textures', sum(f.stat().st_size for f in files) // 1024, 'KB')

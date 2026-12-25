@@ -13,7 +13,7 @@ test('existing customer parameters and planning inputs remain unchanged, includi
   const result = analyzeSpeedRecommendation(input, plan);
   assert.equal(JSON.stringify([input, plan]), before);
   assert.equal(result.current.speedMps, 1.25);
-  assert.deepEqual(result.candidates.map(candidate => candidate.speedMps), [1, 1.5, 1.75, 2.5]);
+  assert.deepEqual(result.candidates.map(candidate => candidate.speedMps), [1, 1.5, 1.75, 2, 2.5]);
   assert.equal(result.mode, 'advice-only');
   assert.match(result.methodLabel, /Independent/);
   assert.ok(result.sources.some(source => source.url.includes('peters-research.com')));
@@ -158,7 +158,7 @@ test('unsupported use and traffic patterns are comparisons, never validated spee
     const result = analyzeSpeedRecommendation(config, { ...planning, buildingUse });
     assert.equal(result.status, 'traffic-study');
     assert.equal(result.recommendationSpeedMps, null);
-    assert.equal(result.candidates.length, 4);
+    assert.equal(result.candidates.length, 5);
   }
   assert.equal(analyzeSpeedRecommendation(config, { ...planning, destinationControl: true }).status, 'traffic-study');
 });

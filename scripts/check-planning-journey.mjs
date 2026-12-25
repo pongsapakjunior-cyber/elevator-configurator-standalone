@@ -24,7 +24,7 @@ try {
   await page.locator('#planningLiftCount').fill('2');
   assert.equal(await page.locator('#planningPopulation').evaluate(input => input.form === null), true);
   await page.waitForFunction(() => document.querySelector('.speed-planner').dataset.status === 'preliminary');
-  assert.equal(await page.locator('.planning-comparison tbody tr').count(), 4);
+  assert.equal(await page.locator('.planning-comparison tbody tr').count(), 5);
   assert.match(await page.locator('.planning-answer').innerText(), /Suggested starting speed/);
   assert.equal(page.url(), url);
   assert.equal(await page.locator('#spec').innerText(), spec);
