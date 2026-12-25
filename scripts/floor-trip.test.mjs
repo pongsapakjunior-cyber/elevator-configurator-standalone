@@ -121,7 +121,7 @@ test('requesting the current destination cancels a pending redirect', () => {
 
 test('pause/resume freezes position and resumes the same motion timeline', () => {
   const trip = createFloorTrip(floors, 1.5);
-  trip.request(2, at(0)); trip.step(3.5);
+  trip.request(2, at(0)); trip.step(4.5);
   assert.equal(trip.phase, 'moving');
   const paused = trip.pose;
   trip.pause();

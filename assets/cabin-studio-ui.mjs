@@ -36,7 +36,7 @@ export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabin
   const show = async () => {
     paint(); if (!active || effective() !== '3d') return;
     try {
-      loading ||= Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('./cabin-studio.mjs')]).then(([THREE, orbit, module]) => module.createCabinStudio(THREE, orbit.OrbitControls, host, { onFrame }));
+      loading ||= Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('three/addons/loaders/GLTFLoader.js'), import('./cabin-studio.mjs')]).then(([THREE, orbit, gltf, module]) => module.createCabinStudio(THREE, { OrbitControls: orbit.OrbitControls, GLTFLoader: gltf.GLTFLoader }, host, { onFrame }));
       studio = await loading; paint(); preview.classList.add('is-loading'); await new Promise(r => setTimeout(r, 20));
       const label = `3D view of ${config.cabinStyle}, ${config.carW} × ${config.carD} × ${config.carH} mm`; studio.canvas.setAttribute('aria-label', label);
       if (await studio.update(config)) preview.classList.remove('is-loading'); paint();

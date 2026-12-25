@@ -1,3 +1,5 @@
+import { RIDE, flight } from './cabin-studio-data.mjs';
+
 // Viewer motion only: floor heights and configured speed are copied, never
 // written back to the configurator or its customer URL.
 export function createFloorTrip(floors, speed = 1) {
@@ -5,19 +7,9 @@ export function createFloorTrip(floors, speed = 1) {
     throw new TypeError('Floor heights must be a nonempty, strictly increasing array.');
   }
   if (!Number.isFinite(speed) || speed <= 0) throw new TypeError('Trip speed must be positive and finite.');
-  const stops = floors.slice(), ACCELERATION = 0.7, DOOR_SECONDS = 1.6, BRAKE_SECONDS = 0.5;
+  const stops = floors.slice(), BRAKE_SECONDS = RIDE.start;
   const ease = u => u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
-  const profile = distance => {
-    const ramp = speed / ACCELERATION, rampDistance = 0.5 * ACCELERATION * ramp * ramp;
-    if (2 * rampDistance >= distance) {
-      const half = Math.sqrt(distance / ACCELERATION), duration = 2 * half;
-      return { duration, at: t => t < half ? 0.5 * ACCELERATION * t * t : distance - 0.5 * ACCELERATION * (duration - t) ** 2 };
-    }
-    const cruise = (distance - 2 * rampDistance) / speed, duration = 2 * ramp + cruise;
-    return { duration, at: t => t < ramp ? 0.5 * ACCELERATION * t * t
-      : t < ramp + cruise ? rampDistance + speed * (t - ramp)
-        : distance - 0.5 * ACCELERATION * (duration - t) ** 2 };
-  };
+  const profile = distance => flight(distance, speed); // jerk-limited, same as the 3D cabin and the speed planner
   const validIndex = index => Number.isInteger(index) && index >= 0 && index < stops.length;
   const snapshot = () => current ? { ...current } : null;
   let current = null, stages = [], stageIndex = 0, elapsed = 0, paused = false;
@@ -42,7 +34,7 @@ export function createFloorTrip(floors, speed = 1) {
       from = { ...to };
     };
     if (start.y !== stops[index]) {
-      transition('closing', { ...from, door: 0 }, DOOR_SECONDS * from.door);
+      transition('closing', { ...from, door: 0 }, RIDE.doorClose * from.door);
       transition('releasing', { ...from, brake: 1 }, BRAKE_SECONDS * (1 - from.brake));
       const motion = profile(Math.abs(stops[index] - start.y));
       stages.push({ phase: 'moving', duration: motion.duration, from: { ...from },
@@ -51,7 +43,7 @@ export function createFloorTrip(floors, speed = 1) {
       from = { y: stops[index], door: 0, doorFloor: index, brake: 1 };
     }
     transition('braking', { ...from, brake: 0, doorFloor: index }, BRAKE_SECONDS * from.brake);
-    transition('opening', { y: stops[index], door: 1, doorFloor: index, brake: 0 }, DOOR_SECONDS * (1 - from.door));
+    transition('opening', { y: stops[index], door: 1, doorFloor: index, brake: 0 }, RIDE.doorOpen * (1 - from.door));
     active = stages.length > 0;
     if (!active) current = from;
   }

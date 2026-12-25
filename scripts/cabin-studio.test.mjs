@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, readFileSync, readdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 import * as studio from '../assets/cabin-studio-data.mjs'; import { estimateFlightSeconds } from '../assets/speed-recommendation.mjs';
 const root = fileURLToPath(new URL('../assets/', import.meta.url)), near = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
@@ -30,11 +30,14 @@ test('selected finishes override the collection look; glass cabins keep their ph
 test('load check flags an oversized car only', () => {
   assert.equal(studio.loadAreaCheck({ capacity: 450, carW: 1800, carD: 1500 }).ok, false); assert.equal(studio.loadAreaCheck({ capacity: 1000, carW: 1600, carD: 1500 }).ok, true); assert.equal(studio.loadAreaCheck({}), null);
 });
-test('every catalogue finish has its 3D texture and thumbnail', () => {
-  const has = p => assert.ok(existsSync(`${root}studio/${p}.webp`), p);
+test('every catalogue finish has its 3D part, texture, light and thumbnail', () => {
+  const gains = JSON.parse(readFileSync(`${root}studio/light/index.json`));
+  const has = p => assert.ok(existsSync(`${root}studio/${p}.webp`), p), part = p => assert.ok(existsSync(`${root}studio/parts/${p}.glb`), p);
   for (const f of readdirSync(`${root}finishes/floors`).filter(f => f.endsWith('.png'))) { has(`floors/${f.slice(0, -4)}`); has(`thumbs/${f.slice(0, -4)}`); }
-  for (const f of readdirSync(`${root}finishes/ceilings`).filter(f => f.endsWith('.png'))) for (const p of ['ceilings/X', 'ceilings/X-light', 'thumbs/X']) has(p.replace('X', f.slice(0, -4)));
+  for (const f of readdirSync(`${root}finishes/ceilings`).filter(f => f.endsWith('.png'))) { const n = f.slice(0, -4); has(`light/${n}`); part(n); has(`thumbs/${n}`); }
   for (const f of readdirSync(`${root}finishes/landing-doors`).filter(f => /\.(png|webp)$/.test(f))) { const n = f.replace(/\..*/, ''); has(`doors/${n}`); has(`thumbs/${n}`); }
-  for (const id of Object.keys(studio.HANDRAILS)) has(`thumbs/${id.toLowerCase()}`);
-  for (const l of Object.values(studio.CABIN_LOOKS)) { if (/^(fl|hm|mg)-/.test(l.floor)) has(`floors/${l.floor}`); if (/^cd-/.test(l.ceiling)) has(`ceilings/${l.ceiling}`); }
+  for (const id of Object.keys(studio.HANDRAILS)) { has(`thumbs/${id.toLowerCase()}`); part(id.toLowerCase()); }
+  for (const f of [...readdirSync(`${root}finishes/cop`), ...readdirSync(`${root}finishes/hall-buttons`)].filter(f => /^(cop|hb)-\d+\.png$/.test(f))) { const n = f.slice(0, -4); has(`panels/${n}`); part(n); }
+  for (const l of Object.values(studio.CABIN_LOOKS)) { if (/^(fl|hm|mg)-/.test(l.floor)) has(`floors/${l.floor}`); has(`light/${l.ceiling}`); part(l.ceiling); assert.ok(gains[l.ceiling] > 1, l.ceiling); }
+  part('trims'); has('light/lobby'); assert.ok(gains.lobby > 1);
 });

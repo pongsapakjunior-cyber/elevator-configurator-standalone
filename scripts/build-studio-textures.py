@@ -1,10 +1,10 @@
 """Derive flat, web-sized 3D textures from the catalogue artwork.
 
 Reads assets/finishes (never modified) and writes assets/studio/*.webp:
-floors/ceilings are squared up, doors and panels are cropped to their face.
+floors are squared up, doors and panels are cropped to their face.
+Ceilings, rails and panel shapes are modelled in scripts/blender instead.
 Run: python3 scripts/build-studio-textures.py
 """
-import json, re
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
@@ -13,9 +13,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'assets/finishes', ROOT / 'assets/studio'
 RNG = np.random.default_rng(7)
 
-# Same measured trapezoids the 2D cabin preview uses.
-module = (ROOT / 'assets/cabin-preview.mjs').read_text(encoding='utf8')
-PLANES = {k: json.loads(v) for k, v in re.findall(r"'(CD-\d+)': (\[\[.*?\]\]),", module)}
 DOORS = {  # opening of the two leaves: left, top, right, bottom in source pixels
     'ld-glass': (224, 52, 822, 1428), 'ld-standard': (226, 152, 798, 1502),
     'sd-005': (222, 232, 810, 1420), 'sd-006': (212, 208, 820, 1434), 'sd-007': (236, 184, 804, 1444),
@@ -28,14 +25,6 @@ PANELS = {'cop-01': ('cop', (232, 50, 537, 1996)), 'cop-02': ('cop', (232, 40, 4
 def save(array, path, quality=86):
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(np.clip(array, 0, 255).astype('uint8')).save(path, 'WEBP', quality=quality, method=6)
-
-def coefficients(quad, size):
-    """PIL perspective coefficients: output square -> source quad (tl, tr, br, bl)."""
-    square = [(0, 0), (size, 0), (size, size), (0, size)]
-    rows, rhs = [], []
-    for (u, v), (x, y) in zip(square, quad):
-        rows += [[u, v, 1, 0, 0, 0, -u * x, -v * x], [0, 0, 0, u, v, 1, -u * y, -v * y]]; rhs += [x, y]
-    return np.linalg.solve(np.array(rows, float), np.array(rhs, float))
 
 def white_marble(h, w):
     noise = Image.fromarray((RNG.random((h // 40 + 2, w // 10 + 2)) * 255).astype('uint8')).resize((w, h), Image.BICUBIC)
@@ -59,18 +48,6 @@ def floors():
         grain = np.asarray(Image.fromarray((RNG.random((512, 512)) * 255).astype('uint8')).resize((1024, 1024), Image.BICUBIC), float)
         save(rgb + (grain[..., None] - 127) * .07, OUT / f'floors/{f.stem}.webp')
 
-def ceilings():
-    for code, quad in PLANES.items():
-        im = Image.open(SRC / f'ceilings/{code.lower()}.png').convert('RGBA')
-        base = Image.new('RGBA', im.size, (60, 60, 64, 255)); base.alpha_composite(im)
-        k = 6; big = base.convert('RGB').resize((im.width * k, im.height * k), Image.LANCZOS)
-        flat = big.transform((1024, 1024), Image.PERSPECTIVE, coefficients([(x * k, y * k) for x, y in quad], 1024), Image.BICUBIC)
-        rgb = np.asarray(flat, float); lum = rgb.mean(2) / 255
-        light = np.clip((lum - .66) / .14, 0, 1); light = light * light * (3 - 2 * light)
-        dark = np.asarray(flat.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(3)), float)
-        save(dark * (1 - light[..., None]) + 250 * light[..., None], OUT / f'ceilings/{code.lower()}.webp')
-        save(light * 255, OUT / f'ceilings/{code.lower()}-light.webp', 80)
-
 def faces():
     for name, box in DOORS.items():
         im = Image.open(SRC / f'landing-doors/{name}.png').convert('RGB').crop(box)
@@ -93,5 +70,5 @@ def thumbs():
     for name in PANELS: one(OUT / f'panels/{name}.webp', name)
 
 if __name__ == '__main__':
-    floors(); ceilings(); faces(); thumbs()
+    floors(); faces(); thumbs()
     files = list(OUT.rglob('*.webp')); print(len(files), 'textures', sum(f.stat().st_size for f in files) // 1024, 'KB')

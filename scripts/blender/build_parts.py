@@ -1,0 +1,331 @@
+"""Models the 3D cabin's parts in Blender and exports them to assets/studio/parts/*.glb.
+
+Run: python build_parts.py            (needs the official `bpy` package, tested with 5.3.1)
+     python build_parts.py cd-004 ... (only the named parts)
+
+Everything is written in the viewer's axes (metres, x right, y up, z towards the doors) and turned
+into Blender's z-up axes on creation. Materials carry only a name; the viewer supplies the surface.
+Shapes follow the catalogue pictures by eye and are not manufacturing data.
+"""
+import json, math, struct, sys
+from pathlib import Path
+import bpy, bmesh, numpy as np
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / 'assets/studio/parts'
+RW, RD = 1.6, 1.5  # reference cabin the ceilings are drawn at; the viewer stretches them to the quoted size
+V = lambda x, y, z: Vector((x, -z, y))
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def material(name):
+    return bpy.data.materials.get(name) or bpy.data.materials.new(name)
+
+def finish(bm, name, mat, bevel=0.0, segments=2, angle=35, uv=None):
+    """bmesh -> object, with optional bevel, clean shading and planar UVs."""
+    mesh = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(mesh); bm.free()
+    ob = bpy.data.objects.new(name, mesh); bpy.context.scene.collection.objects.link(ob); mesh.materials.append(material(mat))
+    if bevel:
+        m = ob.modifiers.new('bevel', 'BEVEL'); m.width = bevel; m.segments = segments; m.limit_method = 'ANGLE'; m.angle_limit = math.radians(40); m.harden_normals = False
+    ob['shade'] = angle; ob['uv'] = uv or 'world'
+    return ob
+
+def solidify(ob):
+    """Apply modifiers, smooth by angle, add UVs in metres (or the panel photo's UVs)."""
+    deps = bpy.context.evaluated_depsgraph_get(); mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(deps)); ob.modifiers.clear(); ob.data = mesh
+    for p in mesh.polygons: p.use_smooth = True
+    mesh.set_sharp_from_angle(angle=math.radians(ob['shade']))
+    m = ob.modifiers.new('normals', 'WEIGHTED_NORMAL'); m.mode = 'FACE_AREA'; m.weight = 100; m.keep_sharp = True  # keeps large flat faces flat
+    bpy.context.view_layer.update(); mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); ob.modifiers.clear(); ob.data = mesh
+    layer = mesh.uv_layers.get('UVMap') or mesh.uv_layers.new(name='UVMap'); mode = ob['uv']
+    for p in mesh.polygons:
+        n = p.normal
+        for li in p.loop_indices:
+            co = mesh.vertices[mesh.loops[li].vertex_index].co; x, y, z = co.x, co.z, -co.y
+            if mode != 'world': w, h = mode; layer.data[li].uv = (x / w + 0.5, y / h + 0.5)
+            elif abs(n.z) > 0.6: layer.data[li].uv = (x, z)
+            elif abs(n.x) > 0.6: layer.data[li].uv = (z, y)
+            else: layer.data[li].uv = (x, y)
+    for key in ('shade', 'uv'): del ob[key]
+
+def box(name, x0, x1, y0, y1, z0, z1, mat, bevel=0.002, **k):
+    bm = bmesh.new(); vs = [bm.verts.new(V(x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)): bm.faces.new([vs[i] for i in f])
+    return finish(bm, name, mat, bevel, **k)
+
+def lathe(name, profile, mat, seg=32, axis='y', at=(0, 0, 0), **k):
+    """Revolve (radius, height) points about an axis; a zero radius closes the shape."""
+    bm = bmesh.new(); rings = []
+    place = (lambda r, h, a: V(at[0] + r * math.cos(a), at[1] + h, at[2] + r * math.sin(a))) if axis == 'y' else (lambda r, h, a: V(at[0] + r * math.cos(a), at[1] + r * math.sin(a), at[2] + h)) if axis == 'z' else (lambda r, h, a: V(at[0] + h, at[1] + r * math.cos(a), at[2] + r * math.sin(a)))
+    for r, h in profile: rings.append([bm.verts.new(place(0, h, 0))] if r == 0 else [bm.verts.new(place(r, h, 2 * math.pi * i / seg)) for i in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(a) == 1: bm.faces.new((a[0], b[j], b[i]))
+            elif len(b) == 1: bm.faces.new((a[i], a[j], b[0]))
+            else: bm.faces.new((a[i], a[j], b[j], b[i]))
+    return finish(bm, name, mat, **k)
+
+def sweep(name, path, section, mat, caps=True, up=(0, 1, 0), **k):
+    """Carry a closed 2D section along a path. Section x is sideways, y follows `up`."""
+    pts = [Vector(p) for p in path]; bm = bmesh.new(); rings = []; up = Vector(up)
+    for i, p in enumerate(pts):
+        a = (p - pts[i - 1]).normalized() if i else None; b = (pts[i + 1] - p).normalized() if i < len(pts) - 1 else None
+        t = ((a or b) + (b or a)).normalized(); side = t.cross(up).normalized(); top = side.cross(t).normalized()
+        stretch = 1 / max(0.35, (a or t).dot(t)); rings.append([bm.verts.new(V(*(p + side * (sx * stretch) + top * sy))) for sx, sy in section])
+    n = len(section)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    if caps: bm.faces.new(rings[0]); bm.faces.new(rings[-1][::-1])
+    return finish(bm, name, mat, **k)
+
+circle = lambda r, n=20: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+rect = lambda w, h: [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+def soft(w, h, r, n=3):
+    pts = []
+    for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
+        pts += [(cx + r * math.cos(math.radians(a0 + 90 * i / n)), cy + r * math.sin(math.radians(a0 + 90 * i / n))) for i in range(n + 1)]
+    return pts
+
+def join(name, objects):
+    """Merge objects into one node; each keeps its own material slot."""
+    for o in objects: solidify(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects: o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1: bpy.ops.object.join()
+    objects[0].name = name; objects[0].data.name = name; return objects[0]
+
+def compact(path):
+    """Halve the download: every coordinate is within +-1 m, so 16 bits (0.03 mm) are plenty."""
+    raw = path.read_bytes(); n = struct.unpack_from('<I', raw, 12)[0]; g = json.loads(raw[20:20 + n]); body = raw[28 + n:]; out, views = bytearray(), []
+    kinds = {i: k for m in g['meshes'] for p in m['primitives'] for k, i in p['attributes'].items()}
+    for i, a in enumerate(g['accessors']):
+        v = g['bufferViews'][a['bufferView']]; width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]; start = v.get('byteOffset', 0) + a.pop('byteOffset', 0)
+        if i in kinds:
+            data = np.frombuffer(body, '<f4', a['count'] * width, start).reshape(-1, width).copy()
+            if kinds[i] == 'TEXCOORD_0': data[:, 1] = 1 - data[:, 1]  # v upwards, as the viewer's own textures use
+            assert abs(data).max() <= 1.0001, (path.name, kinds[i], abs(data).max())
+            top, kind, code = (127, 'i1', 5120) if kinds[i] == 'NORMAL' else (32767, '<i2', 5122); q = np.round(np.clip(data, -1, 1) * top).astype(kind)
+            if width == 3: q = np.pad(q, ((0, 0), (0, 1)))
+            a.update(componentType=code, normalized=True); a.pop('min', None); a.pop('max', None)
+            if kinds[i] == 'POSITION': a.update(min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist())
+            blob, extra = q.tobytes(), {'byteStride': q.dtype.itemsize * q.shape[1], 'target': 34962}
+        else: blob, extra = body[start:start + a['count'] * {5123: 2, 5125: 4, 5121: 1}[a['componentType']]], {'target': 34963}
+        a['bufferView'] = len(views); views.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': len(blob), **extra}); out += blob + b'\0' * (-len(blob) % 4)
+    g.update(bufferViews=views, buffers=[{'byteLength': len(out)}], extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'])
+    for m in g.get('materials', []): m.pop('pbrMetallicRoughness', None); m.pop('doubleSided', None)
+    text = json.dumps(g, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
+    path.write_bytes(struct.pack('<4sIIII', b'glTF', 2, 28 + len(text) + len(out), len(text), 0x4E4F534A) + text + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
+
+def export(name):
+    OUT.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(OUT / f'{name}.glb'), export_format='GLB', export_yup=True, export_apply=False, export_animations=False, export_materials='EXPORT', export_extras=False, export_cameras=False, export_lights=False)
+    compact(OUT / f'{name}.glb')
+
+# ---------------------------------------------------------------- ceilings
+X = lambda u: (u - 0.5) * RW
+Z = lambda v: (v - 0.5) * RD
+S6 = [(u, v) for u in (0.075, 0.925) for v in (0.12, 0.5, 0.88)]
+S4 = [(u, v) for u in (0.12, 0.88) for v in (0.16, 0.84)]
+def lens(u0, u1, v, half): return [(X(u0), Z(v))] + [(X(u0 + (u1 - u0) * i / 12), Z(v) + half * math.sin(math.pi * i / 12)) for i in range(1, 12)] + [(X(u1), Z(v))] + [(X(u1 - (u1 - u0) * i / 12), Z(v) - half * math.sin(math.pi * i / 12)) for i in range(1, 12)]
+
+# plate: main surface; holes: lit openings (u0,v0,u1,v1[,corner radius]); bands: raised strips; bars: thin rails across an opening
+CEILINGS = {
+    'panel': dict(plate='satin', holes=[(.2, .2, .8, .8, .01)], spots=S4, spot=.036),
+    'square': dict(plate='white', holes=[(.32, .29, .68, .71, .05)], spots=[(u, v) for u in (.09, .91) for v in (.12, .88)], vents=[(.15, .5), (.85, .5)]),
+    'arch': dict(plate='wood', holes=[(.13, .08, .87, .92, .03)], vault=.09, across=[.3, .7], barmat='wood', barw=.022),
+    'slats': dict(plate='mirrordark', lenses=[(.24, .76, .26 + .12 * i, .035) for i in range(5)], slots=[(u, v, .16, .05) for u in (.1, .9) for v in (.14, .5, .86)]),
+    'cargo': dict(plate='satin', holes=[(.1, .14, .3, .34), (.7, .14, .9, .34), (.1, .66, .3, .86), (.7, .66, .9, .86)], fan=True, seams=[.5]),
+    'sc-c06': dict(plate='gold', holes=[(.03, .04, .47, .48), (.53, .04, .97, .48), (.03, .52, .47, .96), (.53, .52, .97, .96)], bands=[(.485, .0, .515, 1, 'golddark', .018)], spots=[]),
+    'sc-c07': dict(plate='satin', holes=[(.17, .17, .83, .83, .02)], vault=.08, along=[.17 + .66 * i / 5 for i in range(1, 5)], across=[.17 + .66 * i / 5 for i in range(1, 5)], barw=.008, spots=[(.08, .1), (.5, .08), (.92, .1), (.08, .5), (.92, .5), (.08, .9), (.5, .92), (.92, .9)]),
+    'sc-c102': dict(plate='satin', holes=[(.2, .2, .8, .8, .01)], star=True, louvres=True),
+    'sc-c103': dict(plate='satin', holes=[(.2, .2, .8, .8, .01)], star=True, spots=[(.1, .1), (.9, .1), (.1, .9), (.9, .9)]),
+    'sc-c104': dict(plate='satin', holes=[(.04, .08, .43, .92), (.57, .08, .96, .92)], waves=[.18, .3, .42, .54, .66, .78], spots=[(.5, v) for v in (.14, .38, .62, .86)]),
+    'cd-001': dict(plate='graphite', holes=[(.15, .07, .85, .93)], triple_along=[.24, .76], triple_across=[.15, .85], spots=S6),
+    'cd-003': dict(plate='satin', holes=[(.02, .02, .36, .98), (.64, .02, .98, .98)], across=[.34, .67], barw=.03, spots=[(.5, .2), (.5, .5), (.5, .8)], spot=.05),
+    'cd-004': dict(plate='graphite', holes=[(.22, .03, .78, .97)], vault=.1, triple_along=[.5], triple_across=[.5], spots=S6),
+    'cd-005': dict(plate='gold', holes=[(.025, .03, .42, .97), (.58, .03, .975, .97)], across=[.5], barw=.012, bands=[(.42, .0, .58, 1, 'navy', .012)], spots=[(.5, .2), (.5, .8)], spot=.05),
+    'cd-010': dict(plate='bronze', holes=[(.23, .02, .77, .98)], vault=.1, glow='goldglow', barmat='gold', triple_along=[.5], triple_across=[.5], spots=[(u, v) for u in (.11, .89) for v in (.17, .5, .83)]),
+    'cd-012': dict(plate='satin', holes=[(.02, .03, .41, .97), (.59, .03, .98, .97)], across=[.53], barw=.014, bands=[(.41, .0, .59, 1, 'satin', .014)], spots=[(.5, .2), (.5, .8)], spot=.046),
+    'cd-013': dict(plate='satin', holes=[(.27, .06, .73, .94)], coffer=.05, along=[.31, .69], across=[.12, .5, .88], barw=.01, spots=S4, spot=.046),
+    'cd-014': dict(plate='satin', holes=[(.26, .08, .74, .92)], coffer=.05, across=[.5], barw=.012, spots=S4, spot=.046),
+    'cd-016': dict(plate='graphite', holes=[(.015, .02, .455, .98), (.545, .02, .985, .98)], along=[.235, .765], across=[.34, .66], barw=.007, bands=[(.46, .0, .54, 1, 'mirrordark', .02)]),
+    'cd-018': dict(plate='marble', holes=[(.015, .03, .37, .97), (.63, .03, .985, .97), (.43, .08, .57, .92)], across=[.5], skip=2, barw=.012, bands=[(.37, 0, .43, 1, 'marble', .016), (.57, 0, .63, 1, 'marble', .016)], lattice=(.43, .08, .57, .92)),
+    'cd-019': dict(plate='wood', holes=[(.27, .05, .73, .325, .06), (.27, .3625, .73, .6375, .06), (.27, .675, .73, .95, .06)], slots=[(u, v, .2, .035) for u in (.12, .88) for v in (.19, .5, .81)]),
+    'cd-020': dict(plate='steel', holes=[(.07, .08, .73, .26), (.77, .08, .93, .7), (.24, .3, .73, .7), (.07, .3, .2, .92), (.24, .74, .93, .92)], coffer=.03),
+}
+def prism(outline, y0, y1):
+    bm = bmesh.new(); a = [bm.verts.new(V(x, y0, z)) for x, z in outline]; b = [bm.verts.new(V(x, y1, z)) for x, z in outline]; n = len(outline)
+    bm.faces.new(a); bm.faces.new(b[::-1])
+    for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
+
+def outline(h):
+    u0, v0, u1, v1 = h[:4]; r = h[4] if len(h) > 4 else 0; w, d = (u1 - u0) * RW, (v1 - v0) * RD; cx, cz = X((u0 + u1) / 2), Z((v0 + v1) / 2)
+    return [(cx + a, cz + b) for a, b in (soft(w, d, r, 6) if r else rect(w, d))]
+
+def ceiling(name):
+    s = CEILINGS[name]; parts, lit = [], []; T = 0.03
+    plate = box('plate', -RW / 2, RW / 2, 0, T, -RD / 2, RD / 2, s['plate'], 0.0016)
+    holes = [outline(h) for h in s.get('holes', [])]; cutters = list(holes) + [lens(a, b, v, k) for a, b, v, k in s.get('lenses', [])]
+    cutters += [[(X(u) + a, Z(v) + b) for a, b in soft(w, d, 0.006)] for u, v, w, d in s.get('slots', [])]
+    spots, sr = s.get('spots', []), s.get('spot', 0.042)
+    bm = bmesh.new()
+    for c in cutters + [[(X(u) + sr * .8 * math.cos(i * math.pi / 16), Z(v) + sr * .8 * math.sin(i * math.pi / 16)) for i in range(32)] for u, v in spots]:
+        p = prism(c, -0.05, T + 0.05); m = bpy.data.meshes.new('t'); p.to_mesh(m); p.free(); bm.from_mesh(m)
+    cut = finish(bm, 'cut', 'cut')
+    mod = plate.modifiers.new('cut', 'BOOLEAN'); mod.object = cut; mod.operation = 'DIFFERENCE'; mod.solver = 'EXACT'; plate.modifiers.move(1, 0)
+    for u0, v0, u1, v1, mat, drop in s.get('bands', []):
+        band = box('band', X(u0), X(u1), -drop, 0.012, Z(v0), Z(v1), mat, 0.004, segments=3)
+        if spots: b = band.modifiers.new('cut', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'; band.modifiers.move(1, 0)
+        parts.append(band)
+    parts.insert(0, plate); rise, depth = s.get('vault', 0), T + s.get('coffer', 0); drop = max([b[5] for b in s.get('bands', [])] or [0])
+    # Light diffusers sit above the plate; vaulted ones curve upwards.
+    height = lambda u, h: depth - 0.012 + rise * math.sin(math.pi * min(1, max(0, (u - h[0]) / (h[2] - h[0]))))
+    for i, h in enumerate(s.get('holes', [])):
+        bm = bmesh.new(); n = 24 if rise else 1; e = 0.004; prev = None
+        for k in range(n + 1):
+            u = h[0] + (h[2] - h[0]) * k / n; x = X(u) + (-e if k == 0 else e if k == n else 0); row = [bm.verts.new(V(x, height(u, h), Z(h[1]) - e)), bm.verts.new(V(x, height(u, h), Z(h[3]) + e))]
+            if prev: bm.faces.new((prev[0], row[0], row[1], prev[1]))
+            prev = row
+        g = finish(bm, 'glow', s.get('glow', 'glow')); lit.append(g)
+        if rise or depth > T:  # side walls of the recess
+            for z in (Z(h[1]), Z(h[3])):
+                bm = bmesh.new(); low = [bm.verts.new(V(X(h[0] + (h[2] - h[0]) * k / 24), T - .004, z)) for k in range(25)]; top = [bm.verts.new(V(X(h[0] + (h[2] - h[0]) * k / 24), height(h[0] + (h[2] - h[0]) * k / 24, h) + .002, z)) for k in range(25)]
+                for k in range(24): bm.faces.new((low[k], low[k + 1], top[k + 1], top[k]))
+                parts.append(finish(bm, 'reveal', s['plate'] if s['plate'] != 'graphite' else 'satin'))
+            if depth > T:
+                for x in (X(h[0]), X(h[2])): parts.append(box('reveal', x - .0015, x + .0015, T - .004, depth, Z(h[1]), Z(h[3]), s['plate'], 0))
+    if s.get('lenses') or s.get('slots'):
+        lit.append(box('glow', X(.01), X(.99), .005, .007, Z(.02), Z(.98), 'glow', 0))
+    bw, bm_ = s.get('barw', .009), s.get('barmat', 'steel')
+    trip = lambda c: [c - .024, c, c + .024]
+    along = [(u, bw) for u in s.get('along', [])] + [(x, .010) for u in s.get('triple_along', []) for x in trip(u)]
+    across = [(v, bw) for v in s.get('across', [])] + [(x, .010) for v in s.get('triple_across', []) for x in trip(v)]
+    for i, h in enumerate(s.get('holes', [])):
+        if s.get('skip') == i: continue
+        level = (lambda u: height(u, h) - 0.012) if rise else (lambda u: depth - 0.02)
+        for u, w in along:
+            if h[0] < u < h[2]: parts.append(box('bar', X(u) - w / 2, X(u) + w / 2, level(u) - .006, level(u) + .006, Z(h[1]), Z(h[3]), bm_, .0015))
+        for v, w in across:
+            if h[1] < v < h[3]: parts.append(sweep('bar', [(X(h[0] + (h[2] - h[0]) * k / 24), level(h[0] + (h[2] - h[0]) * k / 24), Z(v)) for k in range(25 if rise else 2)] if rise else [(X(h[0]), level(0), Z(v)), (X(h[2]), level(0), Z(v))], rect(w, .012), bm_, bevel=.0015))
+        for v in s.get('waves', []):
+            for flip in (1, -1): parts.append(sweep('bar', [(X(h[0] + (h[2] - h[0]) * k / 48), level(0), Z(v) + flip * .012 * math.sin(k / 48 * math.pi * 6)) for k in range(0, 49, 2)], rect(.006, .008), 'steel'))
+        if s.get('star'):
+            c = [(X(.5), Z(.5))]; e0, e1 = X(.2), X(.8); f0, f1 = Z(.2), Z(.8)
+            for sx in (-1, 1):
+                for off in (0, .02, .04):
+                    parts.append(sweep('bar', [(sx * (.05 + off + .22 * abs(t) ** 1.8), level(0), t * (f1)) for t in [i / 16 - 1 for i in range(33)]], rect(.008, .01), 'steel'))
+                    parts.append(sweep('bar', [(t * e1, level(0) - .002, sx * (.05 + off + .22 * abs(t) ** 1.8)) for t in [i / 16 - 1 for i in range(33)]], rect(.008, .01), 'steel'))
+    if s.get('louvres'):
+        for u in (.1, .9):
+            for i in range(15): parts.append(box('louvre', X(u) - .07, X(u) + .07, -.012, .004, Z(.14 + i * .051) - .008, Z(.14 + i * .051) + .008, 'steel', .003))
+    if s.get('lattice'):
+        u0, v0, u1, v1 = s['lattice']; w = (u1 - u0) * RW; n = 6; step = (v1 - v0) * RD / n
+        for i in range(n):
+            z = Z(v0) + step * (i + .5); cx = X((u0 + u1) / 2); q = [(cx, z - step * .42), (cx + w * .28, z), (cx, z + step * .42), (cx - w * .28, z)]
+            for a, b in zip(q, q[1:] + q[:1]): parts.append(sweep('bar', [(a[0], .008, a[1]), (b[0], .008, b[1])], rect(.007, .012), 'steel'))
+            for sx in (-1, 1): parts.append(sweep('bar', [(cx + sx * w * .28, .008, z), (cx + sx * w * .5, .008, z)], rect(.007, .012), 'steel'))
+    for u, v in s.get('vents', []):
+        for i in range(5): parts.append(box('vent', X(u) + (i - 2) * .016 - .004, X(u) + (i - 2) * .016 + .004, -.0012, .002, Z(v) - .13, Z(v) + .13, 'black', 0))
+    for u in s.get('seams', []): parts.append(box('seam', X(u) - .002, X(u) + .002, -.0006, .002, -RD / 2, RD / 2, 'black', 0))
+    if s.get('fan'):
+        for r in (.03, .055, .08, .105): parts.append(lathe('fan', [(r - .005, -.004), (r + .005, -.004), (r + .005, .002), (r - .005, .002), (r - .005, -.004)], 'steel'))
+        parts.append(lathe('fan', [(0, -.0008), (.112, -.0008), (.112, .001)], 'black'))
+    join('ceiling', parts); join('light', lit) if lit else None
+    bpy.data.objects.remove(cut)
+    for i, (u, v) in enumerate(spots):  # round fittings stay round: the viewer cancels the cabin stretch on these nodes
+        ring = lathe('ring', [(sr * .80, .018), (sr * .82, 0), (sr * .86, -.004), (sr, -.0045), (sr * 1.08, -.003), (sr * 1.1, .0015)], 'chrome', 40)
+        cone = lathe('cone', [(sr * .82, .001), (sr * .56, .02)], 'reflector', 40); lamp = lathe('lamp', [(sr * .57, .0195), (0, .0195)], 'spot', 40)
+        o = join(f'spot_{i}', [ring, cone, lamp]); o.location = V(X(u), -drop if s.get('bands') and any(b[0] < u < b[2] for b in s['bands']) else 0, Z(v))
+
+# ---------------------------------------------------------------- handrails: x along the wall, z away from it
+AX = 0.066
+def arc(cx, cz, r, a0, a1, n=12, y=0): return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y, cz + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+def rose(mat, y=0, x=0, r=.03): return lathe('rose', [(0, .0075), (r * .8, .0075), (r * .95, .006), (r, .003), (r, 0)], mat, 36, 'z', (x, y, 0))
+def elbow(mat, r, y=0): # wall rose, curved arm, saddle under the bar
+    drop = r + .034; path = [(0, y - drop, .004)] + [(0, y - drop + .022 - .022 * math.cos(math.radians(a)), AX - .022 + .022 * math.sin(math.radians(a))) for a in range(0, 91, 10)] + [(0, y - r + .002, AX)]
+    return [rose(mat, y - drop), sweep('arm', path, circle(.0075, 16), mat, up=(1, 0, 0)), box('saddle', -.02, .02, y - r - .004, y - r + .003, AX - .009, AX + .009, mat, .002)]
+def standoff(mat, r, y=0): return [rose(mat, y, 0, .021), lathe('post', [(.0095, .004), (.0095, AX - r * .6)], mat, 20, 'z', (0, y, 0))]
+bar = lambda x0, x1, r, mat, y=0, name='bar': lathe(name, [(r, x0), (r, x1)], mat, 32, 'x', (0, y, AX))
+dome = lambda x, r, mat, y=0, k=.35: lathe('dome', [(0, x - r * k)] + [(r * math.sin(math.radians(a)), x - r * k * math.cos(math.radians(a))) for a in range(15, 91, 15)], mat, 32, 'x', (0, y, AX))
+collar = lambda x0, x1, r, mat, y=0: lathe('collar', [(r * .97, x0), (r * 1.1, x0 + .0015), (r * 1.13, x0 + .004), (r * 1.13, x1 - .004), (r * 1.1, x1 - .0015), (r * .97, x1)], mat, 32, 'x', (0, y, AX))
+openend = lambda x, r, mat, y=0: [lathe('rim', [(r, x + .002), (r * .97, x), (r * .86, x), (r * .84, x + .004)], mat, 32, 'x', (0, y, AX)), lathe('bore', [(r * .85, x + .003), (0, x + .003)], 'black', 32, 'x', (0, y, AX))]
+def flat_return(h, t, mat):
+    r = .045; path = [(t / 2, 0, 0)] + [(t / 2 + r - r * math.cos(math.radians(a)), 0, AX - r + r * math.sin(math.radians(a))) for a in range(0, 91, 9)] + [(.16, 0, AX)]
+    return sweep('bar', path, rect(t, h), mat, bevel=.0022)
+RAILS = {  # name: (end pieces, end length, 1 m middle, bracket)
+    'hr-05': lambda: ([bar(.002, .1, .019, 'steel'), *openend(0, .019, 'steel')], [bar(0, 1, .019, 'steel')], elbow('steel', .019)),
+    'hr-06': lambda: ([p for y in (-.052, 0, .052) for p in (bar(.002, .1, .016, 'steel', y), *openend(0, .016, 'steel', y))], [bar(0, 1, .016, 'steel', y) for y in (-.052, 0, .052)], [box('spine', -.006, .006, -.075, .075, AX - .03, AX - .014, 'steel', .003), *standoff('steel', .05, -.03), *standoff('steel', .05, .03)]),
+    'hr-08-1': lambda: ([box('bar', 0, .1, -.03, .03, AX - .006, AX + .006, 'satinbar', .0025)], [box('bar', 0, 1, -.03, .03, AX - .006, AX + .006, 'satinbar', 0)], standoff('steel', .006)),
+    'hr-08': lambda: ([flat_return(.052, .008, 'satinbar')], [box('bar', 0, 1, -.026, .026, AX - .004, AX + .004, 'satinbar', 0)], []),
+    'hr-09': lambda: ([bar(.002, .2, .019, 'steel'), *openend(0, .019, 'steel'), collar(.196, .206, .019, 'rubber')], [bar(0, 1, .0205, 'rubber')], elbow('steel', .019)),
+    'hr-10': lambda: ([sweep('bar', [(0.019, 0, .002)] + [(.019 + .047 - .047 * math.cos(math.radians(a)), 0, AX - .047 + .047 * math.sin(math.radians(a))) for a in range(0, 91, 7)] + [(.16, 0, AX)], circle(.019, 28), 'chrome'), rose('chrome', 0, .019, .036)], [bar(0, 1, .019, 'chrome')], []),
+    'hr-17': lambda: ([bar(0, .1, .0175, 'brass'), dome(0, .0175, 'brass')], [bar(0, 1, .0175, 'brass')], standoff('brass', .0175)),
+    'hr-18': lambda: ([bar(0, .2, .0185, 'brass'), dome(0, .0185, 'brass'), collar(.188, .204, .0185, 'brass')], [bar(0, 1, .0165, 'crystal'), bar(0, 1, .005, 'crystalcore')], []),
+    'hr-19': lambda: ([bar(0, .1, .0205, 'timber'), dome(0, .0205, 'timber', 0, .25)], [bar(0, 1, .0205, 'timber')], [collar(-.035, .035, .0205, 'brass'), *standoff('brass', .0205)]),
+    'hr-20': lambda: ([p for y in (-.036, 0, .036) for p in (bar(0, .1, .0105, 'chrome', y), dome(0, .0115, 'brass', y, .6))], [bar(0, 1, .0105, 'chrome', y) for y in (-.036, 0, .036)], [collar(-.009, .009, .0125, 'brass', y) for y in (-.036, 0, .036)] + [box('spine', -.008, .008, -.05, .05, AX - .024, AX - .012, 'brass', .003), *standoff('brass', .03)]),
+}
+ENDS = {'hr-08': .16, 'hr-10': .16, 'hr-09': .2, 'hr-18': .2}
+def rail(name):
+    end, mid, bracket = RAILS[name]()
+    join('end', end); join('mid', mid)
+    if name == 'hr-18': bracket = standoff('brass', .0185)
+    if bracket: join('bracket', bracket)
+
+# ---------------------------------------------------------------- operating panels, from the flattened photos
+PANELS = {  # size in metres, picture size, buttons (x, y, r, lift), screens (x0, y0, x1, y1), keys
+    'cop-01': (1.28, 219, 1400, [(110, 540, 16, .5), (72, 627, 19, .6), (147, 627, 19, .6), (110, 769, 19, .6), (110, 879, 19, .6), (110, 987, 19, .6), (72, 1116, 19, .6), (147, 1116, 19, .6)], [(57, 90, 167, 284)], [(71, 1277, 20), (149, 1277, 20)]),
+    'cop-02': (1.28, 178, 1400, [(88, 532, 25, 2.4)] + [(x, y, 23, 2.4) for y in (596, 661, 725, 789, 851, 913, 975, 1036, 1161) for x in (52, 124)] + [(88, 1098, 23, 2.4)], [(27, 126, 149, 343)], [(52, 1222, 21), (124, 1222, 21)]),
+    'hb-01': (.34, 220, 1400, [(108, 1010, 71, .5), (108, 1212, 71, .5)], [(24, 129, 194, 361)], [(108, 33, 9), (108, 1359, 9)]),
+    'hb-02': (.30, 355, 1400, [(176, 912, 58, 1.6), (176, 1088, 58, 1.6)], [], []),
+}
+def panel(name):
+    H, pw, ph, buttons, screens, keys = PANELS[name]; k = H / ph; W = pw * k; uv = (W, H); T = .012 if name.startswith('cop') else .016
+    P = lambda x, y: ((x - pw / 2) * k, (ph / 2 - y) * k); parts = []
+    if name == 'hb-02':
+        parts += [box('face', -W / 2, W / 2, -H / 2, (ph / 2 - 616) * k, 0, T, 'face', .0012, uv=uv), box('glass', -W / 2, W / 2, (ph / 2 - 613) * k, H / 2, 0, T + .0015, 'blackglass', .0012, uv=uv)]
+    else: parts.append(box('face', -W / 2, W / 2, -H / 2, H / 2, 0, T, 'face', .0016, segments=3, uv=uv))
+    for x0, y0, x1, y1 in screens:
+        a, b = P(x0, y0), P(x1, y1); parts.append(box('screen', a[0], b[0], b[1], a[1], T - .002, T + .0009, 'screen', .0006, uv=uv))
+    for x, y, r, lift in buttons:
+        cx, cy = P(x, y); R, l = r * k, lift / 1000; parts.append(lathe('button', [(R, T - .001), (R, T + l * .6), (R * .95, T + l), (R * .8, T + l), (0, T + l * .92)], 'button', 32, 'z', (cx, cy, 0), uv=uv))
+    for x, y, r in keys:
+        cx, cy = P(x, y); R = r * k; parts.append(lathe('key', [(R, T - .001), (R, T + .0012), (R * .9, T + .0022), (R * .5, T + .0024), (0, T + .0022)], 'button', 28, 'z', (cx, cy, 0), uv=uv))
+    join('panel', parts)
+
+# ---------------------------------------------------------------- one-metre trims, stretched along one axis by the viewer
+def trims():
+    prof = lambda name, pts, mat, along, **k: finish(_extrude(pts, along), name, mat, **k)
+    def _extrude(pts, along):
+        bm = bmesh.new(); f = {'x': lambda a, b, t: V(t, a, b), 'y': lambda a, b, t: V(a, t, b), 'z': lambda a, b, t: V(a, b, t)}[along]
+        a = [bm.verts.new(f(p[0], p[1], 0)) for p in pts]; b = [bm.verts.new(f(p[0], p[1], 1)) for p in pts]; n = len(pts)
+        bm.faces.new(a); bm.faces.new(b[::-1])
+        for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+        return bm
+    # Skirting (y, z): recessed foot, bevelled top. Runs along x, wall at z=0.
+    join('skirting', [prof('s', [(0, 0), (0, .008), (.012, .008), (.012, .014), (.088, .014), (.094, .011), (.096, .006), (.096, 0)], 'satin', 'x')])
+    # Shadow line and trim where wall meets ceiling (y down from the ceiling).
+    join('cornice', [prof('c', [(-.004, 0), (-.004, .005), (-.018, .005), (-.018, .013), (-.030, .013), (-.034, .009), (-.034, 0)], 'satin', 'x')])
+    # Rounded corner post (x, z) for the back corners.
+    q = [(0, 0), (.034, 0)] + [(.034 - .034 * math.sin(math.radians(a)) * 1.0 + 0, .034 - .034 * math.cos(math.radians(a))) for a in range(0, 91, 9)][1:] + [(0, .034)]
+    join('corner', [prof('p', q, 'satin', 'y', angle=60)])
+    # Door surround (x outwards from the opening, z towards the lobby).
+    arch = [(0, -.09), (0, .016), (.004, .02), (.056, .02), (.06, .016), (.06, 0), (.06, -.09)]
+    join('jamb', [prof('j', arch, 'satin', 'y', angle=50)]); join('head', [prof('h', [(p[0], p[1]) for p in arch], 'satin', 'x', angle=50)])
+    # Grooved aluminium threshold (y, z).
+    pts = [(-.02, 0), (0, 0)]; z = .012
+    for _ in range(3): pts += [(0, z), (-.009, z + .001), (-.009, z + .008), (0, z + .009)]; z += .016
+    pts += [(0, .062), (-.02, .062)]; join('sill', [prof('t', pts, 'alu', 'x', angle=20)])
+    # Rubber edge for door leaves.
+    join('seal', [prof('e', [(-.003, -.004), (.003, -.004), (.003, .004), (-.003, .004)], 'black', 'y')])
+
+BUILDERS = {**{n: lambda n=n: ceiling(n) for n in CEILINGS}, **{n: lambda n=n: rail(n) for n in RAILS}, **{n: lambda n=n: panel(n) for n in PANELS}, 'trims': trims}
+if __name__ == '__main__':
+    for name in sys.argv[1:] or BUILDERS:
+        reset(); BUILDERS[name](); export(name)
+        tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == 'MESH' for p in o.data.polygons)
+        print(f'PART {name:9} {tris:6} triangles {(OUT / (name + ".glb")).stat().st_size // 1024:4} KB', flush=True)

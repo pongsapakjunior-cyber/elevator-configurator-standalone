@@ -2,29 +2,24 @@
 // Wall styles approximate each collection photo; they are not a material spec.
 const steel = '#c6c7c5', bright = '#e6e7e6';
 export const CABIN_LOOKS = Object.freeze({
-  'SC-C-A': { wall: 'panels', color: '#cfcfcc', ceiling: 'panel', floor: 'stone' },
+  'SC-C-A': { wall: 'panels', color: '#d2d1cf', ceiling: 'panel', floor: 'stone' },
   'SC-C-D': { wall: 'satin', color: '#dddbd5', ceiling: 'square', floor: 'stone' },
-  'SC-C05': { wall: 'acrylic', color: '#b4b6b6', ceiling: 'cd-003', floor: 'granite-frame', rail: 'HR-05' },
-  'SC-C06': { wall: 'gold-ring', color: '#e6c67c', trim: '#e6c67c', ceiling: 'cd-012', tint: '#f0d394', floor: 'hm-702', rail: 'HR-19' },
-  'SC-C07': { wall: 'rosette', color: '#c4c2bb', ceiling: 'cd-016', floor: 'hm-798', rail: 'HR-08' },
+  'SC-C05': { wall: 'acrylic', color: '#c4c6c6', ceiling: 'cd-003', floor: 'granite-frame', rail: 'HR-05' },
+  'SC-C06': { wall: 'gold-ring', color: '#ead39c', trim: '#ead39c', ceiling: 'sc-c06', floor: 'hm-702', rail: 'HR-19' },
+  'SC-C07': { wall: 'rosette', color: '#c4c2bb', ceiling: 'sc-c07', floor: 'hm-798', rail: 'HR-08' },
   'SC-C08': { wall: 'walnut', color: steel, ceiling: 'arch', floor: 'stone' },
   'SC-C101': { wall: 'bands', color: '#b9bbbc', ceiling: 'slats', floor: 'hm-702', rail: 'HR-08' },
-  'SC-C102': { wall: 'lines', color: '#c9c7be', ceiling: 'cd-004', floor: 'hm-785', rail: 'HR-08' },
-  'SC-C103': { wall: 'broken', color: '#b7b9bb', ceiling: 'cd-004', floor: 'hm-7113', rail: 'HR-08' },
-  'SC-C104': { wall: 'waves', color: bright, ceiling: 'cd-018', floor: 'hm-7110', rail: 'HR-08' },
+  'SC-C102': { wall: 'lines', color: '#c9c7be', ceiling: 'sc-c102', floor: 'hm-785', rail: 'HR-08' },
+  'SC-C103': { wall: 'broken', color: '#b7b9bb', ceiling: 'sc-c103', floor: 'hm-7113', rail: 'HR-08' },
+  'SC-C104': { wall: 'waves', color: bright, ceiling: 'sc-c104', floor: 'hm-7110', rail: 'HR-08' },
   'CAR-ELEVATOR': { wall: 'plates', color: '#aeb2b8', ceiling: 'cargo', floor: 'checker' },
-  'BED-ELEVATOR': { wall: 'ribs', color: '#d3d6d8', ceiling: 'cd-004', floor: 'hm-7113', rail: 'HR-08' },
+  'BED-ELEVATOR': { wall: 'ribs', color: '#d3d6d8', ceiling: 'sc-c103', floor: 'hm-7113', rail: 'HR-08' },
 });
 /** Curved and full-glass cabins keep their photograph. */
 export const hasStudio = id => Object.hasOwn(CABIN_LOOKS, id);
 
-export const HANDRAILS = Object.freeze({
-  'HR-05': { bars: [0], r: 0.019 }, 'HR-06': { bars: [-0.05, 0, 0.05], r: 0.016 },
-  'HR-08-1': { bars: [0], flat: 0.06 }, 'HR-08': { bars: [0], flat: 0.05, returns: true },
-  'HR-09': { bars: [0], r: 0.02, sleeve: 'rubber' }, 'HR-10': { bars: [0], r: 0.019, returns: true },
-  'HR-17': { bars: [0], r: 0.018, bar: 'brass' }, 'HR-18': { bars: [0], r: 0.018, bar: 'brass', sleeve: 'crystal' },
-  'HR-19': { bars: [0], r: 0.021, bar: 'timber', brackets: 'brass' }, 'HR-20': { bars: [-0.045, 0, 0.045], r: 0.011, brackets: 'brass' },
-});
+/** Length in metres of each rail's modelled end piece; the middle stretches to the cabin. */
+export const HANDRAILS = Object.freeze({ 'HR-05': 0.1, 'HR-06': 0.1, 'HR-08-1': 0.1, 'HR-08': 0.16, 'HR-09': 0.2, 'HR-10': 0.16, 'HR-17': 0.1, 'HR-18': 0.2, 'HR-19': 0.1, 'HR-20': 0.1 });
 
 const clean = value => (!value || String(value).toLowerCase() === 'none' ? null : String(value).toUpperCase());
 
@@ -34,7 +29,7 @@ export function resolveLook(config = {}) {
   const ceiling = clean(config.ceilingFinish), floor = clean(config.floorFinish);
   return {
     cabin, wall: look.wall, color: look.color, trim: look.trim || steel,
-    ceiling: ceiling ? ceiling.toLowerCase() : look.ceiling, ceilingTint: ceiling ? null : look.tint || null,
+    ceiling: ceiling ? ceiling.toLowerCase() : look.ceiling,
     floor: floor ? floor.toLowerCase() : look.floor,
     handrail: clean(config.handrailFinish) || look.rail || null,
     cop: clean(config.copFinish), hallButton: clean(config.hallButtonFinish), landingDoor: clean(config.landingDoorFinish),

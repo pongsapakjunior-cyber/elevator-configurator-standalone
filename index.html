@@ -351,6 +351,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   "imports": {
     "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
     "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js",
+    "three/addons/loaders/GLTFLoader.js": "https://unpkg.com/three@0.184.0/examples/jsm/loaders/GLTFLoader.js",
     "three/addons/exporters/OBJExporter.js": "https://unpkg.com/three@0.184.0/examples/jsm/exporters/OBJExporter.js",
     "three/addons/exporters/GLTFExporter.js": "https://unpkg.com/three@0.184.0/examples/jsm/exporters/GLTFExporter.js"
   }
@@ -918,7 +919,7 @@ import { createFloorTrip } from './assets/floor-trip.mjs';
 import { createSpeedPlanner } from './assets/speed-planner.mjs';
 import { LANDING_DOOR_OPTIONS, normalizeLandingDoorFinish } from './assets/landing-doors.mjs';
 import { updateCabinPreview } from './assets/cabin-preview.mjs';
-import { changedFinishes, decodeQuoted, encodeQuoted, loadAreaCheck, pickFinishes } from './assets/cabin-studio-data.mjs';
+import { RIDE, changedFinishes, decodeQuoted, encodeQuoted, flight, loadAreaCheck, pickFinishes } from './assets/cabin-studio-data.mjs';
 import { mountCabinStudio } from './assets/cabin-studio-ui.mjs';
 import { inspectOverhead } from './assets/overhead-policy.mjs';
 import { createManufacturerUI, sanitizeManufacturer } from './assets/manufacturer.mjs';
@@ -1416,29 +1417,23 @@ function makeCycle(floors, speed = 1.0, startFloor = 0) {
   const N = floors.length, order = [];
   for (let i = 0; i < N; i++) order.push(i);
   for (let i = N - 2; i > 0; i--) order.push(i);
-  const DWELL = 2.4, DOOR = 1.6, BRAKE = 0.5, ACC = 0.7;
+  const DWELL = 2.4, SHUT = RIDE.doorClose, OPEN = RIDE.doorOpen, BRAKE = RIDE.start;
   const ease = (u) => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-  const profile = (dist) => {
-    const ta = speed / ACC, da = 0.5 * ACC * ta * ta;
-    if (2 * da >= dist) { const tp = Math.sqrt(dist / ACC); return { T: 2 * tp, at: (tt) => tt < tp ? 0.5 * ACC * tt * tt : dist - 0.5 * ACC * (2 * tp - tt) ** 2 }; }
-    const tc = (dist - 2 * da) / speed, T = 2 * ta + tc;
-    return { T, at: (tt) => tt < ta ? 0.5 * ACC * tt * tt : tt < ta + tc ? da + speed * (tt - ta) : dist - 0.5 * ACC * (T - tt) ** 2 };
-  };
   let leg = Math.max(0, order.indexOf(startFloor)), t = 0;
   return {
     step(dt) {
       t += dt;
       const from = order[leg % order.length], to = order[(leg + 1) % order.length];
-      const d = Math.sign(floors[to] - floors[from]), p = profile(Math.abs(floors[to] - floors[from]));
-      const total = DWELL + DOOR + BRAKE + p.T + BRAKE + DOOR;
+      const d = Math.sign(floors[to] - floors[from]), p = flight(Math.abs(floors[to] - floors[from]), speed);
+      const total = DWELL + SHUT + BRAKE + p.duration + BRAKE + OPEN;
       if (t >= total) { t -= total; leg++; return this.step(0); }
       let y = floors[from], door = 1, doorFloor = from, brake = 0, s = t;
       if (s < DWELL) { door = 1; }
-      else if ((s -= DWELL) < DOOR) { door = 1 - ease(s / DOOR); }
-      else if ((s -= DOOR) < BRAKE) { door = 0; brake = ease(s / BRAKE); }
-      else if ((s -= BRAKE) < p.T) { door = 0; brake = 1; y = floors[from] + d * p.at(Math.min(s, p.T)); }
-      else if ((s -= p.T) < BRAKE) { door = 0; y = floors[to]; doorFloor = to; brake = 1 - ease(s / BRAKE); }
-      else { s -= BRAKE; y = floors[to]; doorFloor = to; door = ease(Math.min(1, s / DOOR)); }
+      else if ((s -= DWELL) < SHUT) { door = 1 - ease(s / SHUT); }
+      else if ((s -= SHUT) < BRAKE) { door = 0; brake = ease(s / BRAKE); }
+      else if ((s -= BRAKE) < p.duration) { door = 0; brake = 1; y = floors[from] + d * p.at(s); }
+      else if ((s -= p.duration) < BRAKE) { door = 0; y = floors[to]; doorFloor = to; brake = 1 - ease(s / BRAKE); }
+      else { s -= BRAKE; y = floors[to]; doorFloor = to; door = ease(Math.min(1, s / OPEN)); }
       return { y, door, doorFloor, brake };
     },
   };
@@ -2180,7 +2175,7 @@ const FINISH_LIBRARIES = [
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
   };
   const copyCustomerLink = async () => {
-    try { await navigator.clipboard.writeText(shareUrl); showToast('Link copied — send it to the customer'); }
+    try { await navigator.clipboard.writeText(shareUrl); showToast(clean && !embedded ? 'คัดลอกลิงก์แล้ว ส่งให้ Schneider Lift ได้เลย · Link copied — send it to Schneider Lift' : 'Link copied — send it to the customer'); }
     catch (e) { prompt('Copy this link', shareUrl); }
   };
   let qrReturnFocus = document.getElementById('qr');
