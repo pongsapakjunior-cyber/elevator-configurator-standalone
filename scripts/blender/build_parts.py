@@ -1,4 +1,4 @@
-"""Models the 3D cabin's parts in Blender and exports them to assets/studio/parts/*.glb.
+"""Models the 3D cabin's and the machine room's parts in Blender and exports them to assets/studio/parts/*.glb.
 
 Run: python build_parts.py            (needs the official `bpy` package, tested with 5.3.1)
      python build_parts.py cd-004 ... (only the named parts)
@@ -323,7 +323,76 @@ def trims():
     # Rubber edge for door leaves.
     join('seal', [prof('e', [(-.003, -.004), (.003, -.004), (.003, .004), (-.003, .004)], 'black', 'y')])
 
-BUILDERS = {**{n: lambda n=n: ceiling(n) for n in CEILINGS}, **{n: lambda n=n: rail(n) for n in RAILS}, **{n: lambda n=n: panel(n) for n in PANELS}, 'trims': trims}
+
+# ---------------------------------------------------------------- Step 1 machine room: schematic, not a manufacturer's product
+def extrude_y(outline, y0, y1): return prism(outline, y0, y1)
+
+def machine_room():
+    ring = lambda r, n, y0, y1, mat, seg=6, size=.012: [lathe('bolt', [(0, y1), (size * .9, y1), (size, y1 - .002), (size, y0)], mat, seg, 'y', (r * math.cos(2 * math.pi * (i + .5) / n), 0, r * math.sin(2 * math.pi * (i + .5) / n))) for i in range(n)]
+    # Motor: shaft along y (towards the sheave = +y), up = +x. Real frames carry their cooling fins lengthways.
+    fins = 52; outline = []
+    for i in range(fins):
+        a = 2 * math.pi * i / fins; h = .5 * 2 * math.pi / fins
+        for t, r in ((-.5, .368), (-.24, .372), (-.2, .403), (.2, .403), (.24, .372)): outline.append(((r) * math.cos(a + t * 2 * h), r * math.sin(a + t * 2 * h)))
+    parts = [finish(extrude_y(outline, -.255, .27), 'body', 'machine', angle=30)]
+    parts.append(lathe('front', [(0, .375), (.12, .375), (.135, .368), (.14, .335), (.2, .33), (.3, .318), (.372, .312), (.408, .305), (.414, .298), (.414, .272), (.408, .265), (.3, .265)], 'machine', 56))
+    parts.append(lathe('cowl', [(.36, -.245), (.398, -.25), (.402, -.256), (.402, -.398), (.392, -.422), (.366, -.434), (.235, -.434), (.228, -.43)], 'machine', 56))
+    parts.append(lathe('dark', [(.0, -.41), (.3, -.41)], 'black', 48))
+    for r in (.05, .085, .12, .155, .19, .225): parts.append(lathe('grille', [(r, -.431), (r + .011, -.431), (r + .011, -.424), (r, -.424), (r, -.431)], 'machine', 28))
+    for i in range(6):
+        a = math.pi * i / 3; c, q = math.cos(a), math.sin(a); parts.append(sweep('spoke', [(.04 * c, -.427, .04 * q), (.24 * c, -.427, .24 * q)], rect(.012, .008), 'machine'))
+    parts.append(lathe('encoder', [(0, -.52), (.058, -.52), (.064, -.514), (.064, -.43)], 'black', 40)); parts.append(lathe('encoderring', [(.066, -.452), (.066, -.446), (.063, -.446), (.063, -.452), (.066, -.452)], 'steel', 40))
+    parts += ring(.392, 8, .30, .318, 'steel'); parts += ring(.105, 6, .37, .382, 'steel', size=.009)
+    parts += [box('terminal', .372, .535, -.135, .135, -.12, .12, 'machine', .012, segments=3), box('lid', .533, .56, -.143, .143, -.128, .128, 'machine', .008, segments=3)]
+    for a in (-.118, .118):
+        for b in (-.103, .103): parts.append(lathe('screw', [(0, .0), (.009, .0), (.009, -.006)], 'steel', 12, 'x', (.563, a, b)))
+    for a in (-.07, 0, .07): parts.append(lathe('gland', [(0, .038), (.012, .038), (.016, .032), (.024, .03), (.024, 0)], 'black', 12, 'z', (.46, a, .118))); parts.append(sweep('lead', [(.46, a, .15), (.455, a - .01, .22), (.38, a - .03, .33), (.2, a - .05, .43), (-.05, a - .06, .46), (-.38, a - .06, .47)], circle(.0105, 10), 'black'))
+    parts.append(sweep('eye', [(.44 + .034 * math.cos(math.radians(t)), .21, .034 * math.sin(math.radians(t))) for t in range(0, 361, 20)], circle(.009, 10), 'steel', caps=False, up=(0, 1, 0)))
+    parts.append(box('nameplate', -.05, .05, -.09, .09, .398, .407, 'plate', .001)); join('motor', parts)
+
+    # Traction sheave drawn at radius 1, saved at 0.9 (the viewer scales it): four undercut grooves, webbed wheel, yellow guard edges.
+    pts = [(.88, -.19), (1.034, -.19), (1.034, -.176)]
+    for c in (-.15, -.05, .05, .15): pts += [(1.034, c - .019), (1.0, c - .011), (.982, c - .006), (.982, c + .006), (1.0, c + .011), (1.034, c + .019)]
+    pts += [(1.034, .19), (.88, .19), (.86, .16), (.86, -.16), (.88, -.19)]
+    rim = lathe('rim', [(r, y) for r, y in pts], 'iron', 64); edge = [lathe('edge', [(.935, s * .1905), (1.0345, s * .1905), (1.0345, s * .178)], 'safety', 64) for s in (-1, 1)]
+    web = lathe('web', [(0, .03), (.88, .03), (.88, -.03), (0, -.03)], 'iron', 72); bm = bmesh.new()
+    for i in range(6):
+        a = math.pi * i / 3; p = prism([(.55 * math.cos(a) + .19 * math.cos(t * math.pi / 14), .55 * math.sin(a) + .19 * math.sin(t * math.pi / 14)) for t in range(28)], -.1, .1); m = bpy.data.meshes.new('t'); p.to_mesh(m); p.free(); bm.from_mesh(m)
+    cut = finish(bm, 'cut', 'iron'); mod = web.modifiers.new('cut', 'BOOLEAN'); mod.object = cut; mod.operation = 'DIFFERENCE'; mod.solver = 'EXACT'
+    hub = lathe('hub', [(0, .2), (.12, .2), (.13, .19), (.2, .175), (.24, .15), (.24, -.15), (.2, -.175), (.13, -.19), (.12, -.2), (0, -.2)], 'iron', 48)
+    solidify(web); bpy.data.objects.remove(cut); web['shade'], web['uv'] = 35, 'world'
+    wheel = join('sheave', [rim, web, hub, *edge, *ring(.185, 8, .16, .186, 'steel', size=.016)])
+    for v in wheel.data.vertices: v.co.x *= .9; v.co.y *= .9
+    for uv in wheel.data.uv_layers[0].data: uv.uv *= .9
+
+    # Controller cabinet, 800 x 2000 x 400, centred.
+    d = .2; parts = [box('shell', -.4, .4, -1, 1, -d, d - .018, 'cabinet', .006, segments=3), box('foot', -.392, .392, -1, -.93, -d + .004, d - .012, 'black', .001)]
+    for s in (-1, 1):
+        x0, x1 = (-.394, -.0025) if s < 0 else (.0025, .394); parts.append(box('door', x0, x1, -.922, .992, d - .02, d, 'cabinet', .004, segments=3))
+        for y in (-.7, .02, .74): parts.append(lathe('hinge', [(0, .035), (.008, .035), (.008, -.035), (0, -.035)], 'steel', 14, 'y', (s * .398, y, d - .004)))
+        for group in (-.82, .62):
+            for i in range(9): parts.append(box('louvre', s * .2 - .11, s * .2 + .11, group + i * .02, group + i * .02 + .007, d - .001, d + .005, 'cabinet', 0)); parts.append(box('slot', s * .2 - .108, s * .2 + .108, group + i * .02 - .006, group + i * .02, d - .001, d + .0008, 'black', 0))
+    parts += [box('handle', .03, .062, -.12, .12, d, d + .012, 'black', .004), box('lever', .037, .055, -.095, .06, d + .012, d + .03, 'steel', .005, segments=3), lathe('lock', [(0, .008), (.011, .008), (.012, 0)], 'steel', 20, 'z', (.046, .092, d + .011))]
+    for i, mat in enumerate(('lampgreen', 'lampgreen', 'lampred')): parts += [lathe('ring', [(.017, 0), (.017, .006), (.0125, .008)], 'steel', 24, 'z', (-.32 + i * .055, .49, d)), lathe('lamp', [(0, .0135), (.009, .011), (.0125, .006), (.0125, 0)], mat, 24, 'z', (-.32 + i * .055, .49, d))]
+    for x in (-.32, .32): parts.append(sweep('eye', [(x + .022 * math.cos(math.radians(t)), .972 + .022 * math.sin(math.radians(t)), 0) for t in range(0, 361, 24)], circle(.005, 8), 'steel', caps=False, up=(0, 0, 1)))
+    join('cabinet', parts)
+
+    # Machine bed, 1900 x 150 x 1600: two I-beams on cross channels with a base plate.
+    ibeam = [(-.05, -.075), (.05, -.075), (.05, -.064), (.006, -.06), (.006, .06), (.05, .064), (.05, .075), (-.05, .075), (-.05, .064), (-.006, .06), (-.006, -.06), (-.05, -.064)]
+    parts = [sweep('beam', [(-.95, 0, z), (.95, 0, z)], ibeam, 'machinedark', angle=25) for z in (-.72, 0, .72)] + [sweep('cross', [(x, -.006, -.71), (x, -.006, .71)], [(a, b * .86) for a, b in ibeam], 'machinedark', angle=25) for x in (-.86, .86)]
+    parts.append(box('plate', -.72, .92, .066, .0755, -.7, .7, 'machinedark', .002))
+    for x in (-.86, .86):
+        for z in (-.72, .72): parts.append(box('pad', x - .07, x + .07, -.0755, -.066, z - .07, z + .07, 'black', .002)); parts.append(lathe('bolt', [(0, .092), (.014, .092), (.014, .074)], 'steel', 6, 'y', (x, 0, z)))
+    join('bed', parts)
+
+    # Overspeed governor: small grooved wheel in a bracket; wheel axis = x, centred on the wheel.
+    parts = [lathe('wheel', [(.05, -.02), (.135, -.02), (.16, -.022), (.164, -.018), (.156, -.004), (.156, .004), (.164, .018), (.16, .022), (.135, .02), (.05, .02)], 'safety', 56, 'x'), lathe('hub', [(0, -.045), (.035, -.045), (.04, -.04), (.04, .04), (.035, .045), (0, .045)], 'steel', 32, 'x')]
+    parts += [box('web', -.006, .006, -.012, .012, -.14, .14, 'iron', .002), box('web', -.006, .006, -.14, .14, -.012, .012, 'iron', .002)]
+    for s in (-1, 1): parts.append(box('cheek', s * .05 - .004, s * .05 + .004, -.45, .03, -.045, .045, 'machinedark', .003))
+    parts += [box('base', -.075, .075, -.45, -.438, -.12, .12, 'machinedark', .003), box('switch', -.035, .035, .1, .2, -.2, -.13, 'machine', .006, segments=3), box('guard', -.052, .052, -.2, -.188, -.05, .05, 'machinedark', .002)]
+    join('governor', parts)
+
+BUILDERS = {**{n: lambda n=n: ceiling(n) for n in CEILINGS}, **{n: lambda n=n: rail(n) for n in RAILS}, **{n: lambda n=n: panel(n) for n in PANELS}, 'trims': trims, 'machine-room': machine_room}
 if __name__ == '__main__':
     for name in sys.argv[1:] or BUILDERS:
         reset(); BUILDERS[name](); export(name)

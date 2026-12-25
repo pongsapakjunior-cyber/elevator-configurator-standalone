@@ -357,7 +357,6 @@ textarea.input { min-height: 90px; resize: vertical; }
   }
 }
 </script>
-<link rel="stylesheet" href="./assets/model-presentation.css">
 <link rel="stylesheet" href="./assets/cabin-studio.css">
 <style>
   html, body { margin: 0; height: 100%; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
@@ -401,7 +400,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   .unit { position: relative; }
   .unit::after { content: attr(data-unit); position: absolute; right: 10px; bottom: 9px; font-size: 11px; color: var(--color-neutral-600); pointer-events: none; }
   .unit .input { padding-right: 38px; }
-  .notes { display: grid; gap: 4px; font-size: 12px; color: var(--color-accent-700); min-height: 1em; }
+  .notes { flex: none; display: grid; gap: 4px; font-size: 12px; color: var(--color-accent-700); min-height: 1em; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-4); border-top: 2px solid var(--color-divider); }
   .qr-backdrop[hidden] { display: none; }
   .qr-backdrop { position: fixed; inset: 0; z-index: 20000; display: grid; place-items: center; padding: var(--space-4); background: color-mix(in srgb, var(--color-neutral-900) 58%, transparent); }
@@ -593,6 +592,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   }
 </style>
 
+<link rel="stylesheet" href="./assets/model-presentation.css">
 <link rel="stylesheet" href="./assets/decoration-layout.css">
 <link rel="stylesheet" href="./assets/landing-doors.css">
 <style>
@@ -906,6 +906,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   <div data-fh=""><dt>Floor 1 → 2</dt><dd>3,400</dd></div>
   <div data-fh=""><dt>Floor 2 → 3</dt><dd>3,400</dd></div>
 </dl>
+<button class="model-next" id="modelNext" type="button"><b>เลือกวัสดุตกแต่งห้องโดยสาร</b><span>Choose your cabin finishes →</span></button>
 <section class="manufacturer-page" id="manufacturerPage" aria-label="Manufacturer drawings and specifications"></section>
 <script src="./assets/bundle/3d7f3d19-d30f-4ed1-8e49-9da8611ef3c7.js"></script>
 <script type="module">
@@ -915,6 +916,10 @@ import { analyzeModelSizing } from './assets/model-sizing.mjs';
 import { enhanceModelDetails } from './assets/model-detail.mjs';
 import { arrangeModel } from './assets/model-layout.mjs';
 import { createModelPresentation } from './assets/model-presentation.mjs';
+import { buildDimensions, updateLabels } from './assets/model-dimensions.mjs';
+import { createModelRealism } from './assets/model-realism.mjs';
+import { createModelLight } from './assets/model-light.mjs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createFloorTrip } from './assets/floor-trip.mjs';
 import { createSpeedPlanner } from './assets/speed-planner.mjs';
 import { LANDING_DOOR_OPTIONS, normalizeLandingDoorFinish } from './assets/landing-doors.mjs';
@@ -1440,103 +1445,6 @@ function makeCycle(floors, speed = 1.0, startFloor = 0) {
 }
 
 
-// Live dimension arrows for the elevator rig. Lines are drawn in 3D; labels are HTML
-// elements projected each frame so they stay crisp and readable.
-const RED = 0xec3013, INK = 0x201e1d;
-
-function buildDimensions(model, labelLayer, opts = {}) {
-  const d = model.userData.rig.dims, P = model.userData.rig.params, floors = model.userData.rig.floors;
-  const g = new THREE.Group(); g.name = 'dimensions';
-  const lineMat = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.85 });
-  const redMat = new THREE.LineBasicMaterial({ color: RED });
-  const coneGeo = new THREE.ConeGeometry(0.05, 0.16, 10);
-  const coneMat = new THREE.MeshBasicMaterial({ color: INK });
-  const labels = [];
-  labelLayer.innerHTML = '';
-
-  const seg = (a, b, mat = lineMat) => {
-    const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-    g.add(new THREE.Line(geo, mat));
-  };
-  const arrowHead = (at, dir) => {
-    const c = new THREE.Mesh(coneGeo, coneMat);
-    c.position.copy(at).addScaledVector(dir, -0.08);
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-    g.add(c);
-  };
-  const label = (pos, text, accent = false, side = null) => {
-    const el = document.createElement('div');
-    el.className = 'dim' + (accent ? ' dim-accent' : '');
-    el.textContent = text;
-    labelLayer.appendChild(el);
-    labels.push({ el, pos: pos.clone(), side: side ? side.clone() : null });
-  };
-  // dimension between a and b, offset from the object by `ext` extension lines
-  const dim = (a, b, extDir, extLen, text, accent = false, labelSide = null) => {
-    const A = a.clone().addScaledVector(extDir, extLen), B = b.clone().addScaledVector(extDir, extLen);
-    seg(a, A.clone().addScaledVector(extDir, 0.08)); seg(b, B.clone().addScaledVector(extDir, 0.08));
-    seg(A, B, accent ? redMat : lineMat);
-    const along = B.clone().sub(A).normalize();
-    arrowHead(A, along.clone().negate()); arrowHead(B, along);
-    label(A.clone().add(B).multiplyScalar(0.5), text, accent, labelSide || extDir);
-  };
-
-  const mm = (v) => `${Math.round(v * 1000).toLocaleString('en-US')}`;
-  const y0 = d.offsetY, xR = d.W + 0.2, xL = -(d.W + 0.2), zF = d.zF + 0.2, zB = d.zB - 0.2;
-  const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
-
-  // Shaft width and depth, drawn at the pit floor level, in front / to the right
-  dim(new THREE.Vector3(-d.W, y0, d.zF), new THREE.Vector3(d.W, y0, d.zF), Z, 1.9, `Shaft W ${mm(d.sw)}`, false, new THREE.Vector3(0, -1, 0));
-  dim(new THREE.Vector3(-d.W, y0, d.zB), new THREE.Vector3(-d.W, y0, d.zF), X.clone().negate(), 0.9, `Shaft D ${mm(d.sd)}`, false, new THREE.Vector3(-1, 0, 0));
-  // Clear door opening, at the door line of the shown car floor
-  const dyF = floors[Math.min(1, floors.length - 1)] + y0;
-  dim(new THREE.Vector3(-d.dw / 2, dyF + 0.12, d.zF + 0.25), new THREE.Vector3(d.dw / 2, dyF + 0.12, d.zF + 0.25), Z, 0.55, `Door open ${mm(d.dw)}`, true, new THREE.Vector3(0, -1, 0));
-  // Car width and depth above the car, drawn toward the open (right) side but offset up, labels pushed left/up
-  const cyF = floors[Math.min(1, floors.length - 1)] + y0, cyT = cyF + d.CH + 1.5;
-  dim(new THREE.Vector3(-d.cw / 2, cyT, d.zc + d.cd / 2), new THREE.Vector3(d.cw / 2, cyT, d.zc + d.cd / 2), new THREE.Vector3(0, 1, 0), 0.2, `Car W ${mm(d.cw)}`, true, new THREE.Vector3(-1, 0.6, 0));
-  dim(new THREE.Vector3(-d.cw / 2, cyT, d.zc - d.cd / 2), new THREE.Vector3(-d.cw / 2, cyT, d.zc + d.cd / 2), X.clone().negate(), 0.5, `Car D ${mm(d.cd)}`, true, new THREE.Vector3(-1, 0, 0));
-  dim(new THREE.Vector3(-d.cw / 2, cyF, d.zc + d.cd / 2), new THREE.Vector3(-d.cw / 2, cyF + d.CH, d.zc + d.cd / 2), X.clone().negate(), 0.82, `Car H ${mm(d.CH)}`, true, new THREE.Vector3(-1, 0, 0));
-  // Vertical chain on the right side: pit, each floor-to-floor, overhead
-  const vx = new THREE.Vector3(xR, 0, zF + 0.4), ext = new THREE.Vector3(1, 0, 0), extL = 1.4;
-  const V = (y) => new THREE.Vector3(vx.x, y, vx.z);
-  dim(V(y0), V(floors[0] + y0), ext, extL, `Pit ${mm(d.PIT)}`);
-  if (opts.showFloorDimensions !== false) {
-    for (let i = 0; i < floors.length - 1; i++) dim(V(floors[i] + y0), V(floors[i + 1] + y0), ext, extL, floors.length > 10 ? `${i + 1}\u2013${i + 2}  ${mm(d.FH[i])}` : `Floor ${i + 1}\u2013${i + 2}  ${mm(d.FH[i])}`);
-  }
-  dim(V(floors[floors.length - 1] + y0), V(d.TOP + y0), ext, extL, `Overhead ${mm(d.OH)}`);
-  // Total travel on the far left
-  const tv = new THREE.Vector3(xL - 1.2, 0, d.zB);
-  const travelMm = opts.travel != null ? opts.travel / 1000 : floors[floors.length - 1] - floors[0];
-  dim(new THREE.Vector3(tv.x, floors[0] + y0, tv.z), new THREE.Vector3(tv.x, floors[floors.length - 1] + y0, tv.z), new THREE.Vector3(-1, 0, 0), 0.8, `Travel ${mm(travelMm)}`, false, new THREE.Vector3(-1, 0, 0));
-  if (opts.stops && opts.stops > floors.length) label(new THREE.Vector3(tv.x, floors[floors.length - 1] + y0 + 0.9, tv.z), `Lower ${floors.length} of ${opts.stops} stops shown`, true, new THREE.Vector3(-1, 0, 0));
-
-  g.userData.labels = labels;
-  return g;
-}
-
-// Project labels into the viewport each frame; nudges each off its line, then resolves
-// screen-space collisions by stacking later labels below earlier ones.
-function updateLabels(dimGroup, camera, renderer) {
-  if (!dimGroup) return;
-  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
-  const v = new THREE.Vector3(), s = new THREE.Vector3(), placed = [];
-  for (const L of dimGroup.userData.labels) {
-    const { el, pos, side } = L;
-    v.copy(pos).project(camera);
-    const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
-    el.style.display = on ? '' : 'none';
-    if (!on) continue;
-    let x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
-    if (side) { s.copy(pos).add(side).project(camera); const ex = s.x - v.x, ey = -(s.y - v.y), l = Math.hypot(ex, ey) || 1; x += ex / l * 26; y += ey / l * 26; }
-    if (!L.w) { L.w = el.offsetWidth || 80; L.h = el.offsetHeight || 20; }
-    let box = { x: x - L.w / 2, y: y - L.h / 2, w: L.w, h: L.h }, tries = 0;
-    const hit = () => placed.find(p => box.x < p.x + p.w && box.x + box.w > p.x && box.y < p.y + p.h && box.y + box.h > p.y);
-    let p; while ((p = hit()) && tries++ < 12) box.y = p.y + p.h + 3;
-    placed.push(box);
-    el.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
-  }
-}
-
 const CABIN_OPTIONS = [
   { id: 'SC-C-A', image: 'sc-c-a.webp', group: 'Standard', description: 'Hairline stainless walls and doors with a clean, durable passenger-cabin finish.' },
   { id: 'SC-C-D', image: 'sc-c-d.webp', group: 'Standard', description: 'Hairline stainless interior with a ventilated ceiling and round floor display.' },
@@ -1613,7 +1521,9 @@ const FINISH_LIBRARIES = [
   const stage = document.querySelector('three-d-stage');
   await stage.ready;
   stage.shadowRoot.querySelectorAll('.toolbar,.note').forEach(e => e.style.display = 'none');
-  const presentation = createModelPresentation(THREE, stage);
+  const realism = createModelRealism(THREE, GLTFLoader, stage, { onChange: () => presentation.refreshVisibility() });
+  const light = createModelLight(THREE, stage, { onStrength: realism.setTraced });
+  const presentation = createModelPresentation(THREE, stage, realism, light); stage.light = light;
   const speedPlanner = createSpeedPlanner(document.getElementById('speed').closest('.field'));
   const form = document.getElementById('f'), notesEl = document.getElementById('notes'), spec = document.getElementById('spec');
   const overheadNotice = document.createElement('p'); overheadNotice.className = 'notes'; overheadNotice.id = 'overhead-notice'; overheadNotice.setAttribute('role', 'status');
@@ -1982,13 +1892,14 @@ const FINISH_LIBRARIES = [
     const modelReference = analyzeModelSizing(P);
     enhanceModelDetails(THREE, model);
     arrangeModel(THREE, model, modelReference);
+    realism.dress(model, P);
     presentation.beforeBuild();
     stage.setObject(model);
     old?.userData.disposeModelDetails?.();
     const releasedMaterials = new Set(), releasedTextures = new Set();
     old?.traverse(o => { o.geometry?.dispose?.(); for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {if(!m || m.userData.sharedPresentation || releasedMaterials.has(m))continue;releasedMaterials.add(m);for(const value of Object.values(m))if(value?.isTexture&&!releasedTextures.has(value)){value.dispose();releasedTextures.add(value);}m.dispose?.();} });
-    dims?.parent?.remove(dims);
-    dims = buildDimensions(model, labelsEl, { travel: P.floorHeights.reduce((a, b) => a + b, 0), stops: P.floors, showFloorDimensions: P.floorDimensionDisplay !== 'hide' });
+    dims?.parent?.remove(dims); dims?.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+    dims = buildDimensions(THREE, model, labelsEl, { travel: P.floorHeights.reduce((a, b) => a + b, 0), stops: P.floors, showFloorDimensions: P.floorDimensionDisplay !== 'hide' });
     dims.visible = showDims; labelsEl.style.display = showDims ? '' : 'none';
     stage._scene.add(dims);
     presentation.attach(model, dims, labelsEl);
@@ -2014,7 +1925,7 @@ const FINISH_LIBRARIES = [
     const set = (k, v) => spec.querySelector(`[data-k="${k}"]`).textContent = v;
     document.getElementById('modelHeading').textContent = P.elevatorType === 'mrl' ? 'MRL traction elevator' : 'Traction elevator';
     set('elevatorTypeTxt', P.elevatorType === 'mrl' ? 'MRL — machine-room-less' : 'MR — machine room');
-    set('projectTxt', raw.project || 'Not entered');
+    set('projectTxt', raw.project || 'Not entered'); spec.querySelector('[data-k="projectTxt"]').closest('div').hidden = clean && !raw.project;
     set('capacity', `${fmt(P.capacity)} kg / ${persons} p.`);
     set('speedTxt', `${P.speed.toFixed(P.speed % 0.5 ? 2 : 1)} m/s`);
     set('car', `${fmt(P.carW)} × ${fmt(P.carD)}`);
@@ -2151,7 +2062,7 @@ const FINISH_LIBRARIES = [
     });
   });
   document.getElementById('modelStep').onclick = () => setPage('model');
-  document.getElementById('decorationStep').onclick = () => setPage('decoration');
+  document.getElementById('decorationStep').onclick = document.getElementById('modelNext').onclick = () => setPage('decoration');
   document.getElementById('manufacturerStep').onclick = () => setPage('manufacturer');
   document.getElementById('reset').onclick = () => {
     ids.forEach(id => document.getElementById(id).value = DEFAULTS[id]);
@@ -2249,7 +2160,7 @@ const FINISH_LIBRARIES = [
       if(manualTrip&&!trip.active)setRun(false);
       updateTravel();
     }
-    if (showDims) updateLabels(dims, stage._camera, stage._renderer);
+    if (showDims && activePage === 'model') updateLabels(dims, stage._camera, stage._renderer, THREE, () => presentation.controlsTop);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

@@ -19,6 +19,17 @@ The app currently loads Three.js 0.184.0 from unpkg. The Schneider logo, fonts, 
 
 Cabin collection names and images are based on the Schneider Lift Thailand design collection. Final finishes should be confirmed with physical samples before manufacture.
 
+## 3D model (Model & dimensions step)
+
+The schematic from `index.html` keeps every dimension; these files only change how it looks and is framed. None of them writes a setting or a URL.
+
+- `assets/model-realism.mjs`: real surfaces, the customer's own cabin and door finishes, and the modelled machine-room parts (`assets/studio/parts/machine-room.glb`).
+- `assets/model-light.mjs`: soft traced daylight and smooth edges. It measures the device first: fast devices show it all the time, slower ones once the picture rests, very slow ones keep the plain view. It stops drawing when nothing moves.
+- `assets/model-dimensions.mjs`: dimension lines and labels, placed beside the lift and above the controls.
+- `assets/model-presentation.mjs`, `model-presentation.css`: views, framing, floor buttons and layout.
+
+Check: with the site running, `node scripts/check-model-light.mjs`.
+
 ## 3D cabin (Decoration step)
 
 The Decoration step opens on a 3D cabin built at the quoted car size; **Photo** switches to the collection photograph. In the customer view (`panel=0`) finishes can be changed, while size, load, speed and floors stay as quoted.

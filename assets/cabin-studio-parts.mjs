@@ -50,3 +50,26 @@ export function woodCanvas(tones) {
   }
   return canvas;
 }
+
+/** Materials for the modelled parts, by the names Blender gave them. `wrap` finishes each one for its room. */
+export function surfaces(THREE, { wrap, keep, tiled }) {
+  const made = {}, M = (color, metalness, roughness, extra = {}) => wrap(new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra }));
+  const lit = (color, k) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.set(color).multiplyScalar(k); return keep(m); };
+  const wood = tones => tiled(woodCanvas(tones));
+  const recipes = {
+    satin: () => M('#cfcfce', 1, 0.38), steel: () => M('#d9dad9', 1, 0.2), satinbar: () => M('#ecebe8', 1, 0.36, { envMapIntensity: 1.5 }), chrome: () => M('#ececec', 1, 0.07), alu: () => M('#b4b6b8', 1, 0.4),
+    white: () => M('#e9e7e2', 0, 0.5), reflector: () => M('#ffffff', 1, 0.16, { side: THREE.DoubleSide }), black: () => M('#0b0b0d', 0, 0.55, { side: THREE.DoubleSide }), graphite: () => M('#55565b', 1, 0.36), mirrordark: () => M('#8b8b92', 1, 0.1),
+    gold: () => M('#e2c27e', 1, 0.26), golddark: () => M('#a07c42', 1, 0.3), navy: () => M('#26395e', 0.7, 0.32), bronze: () => M('#7d5a25', 1, 0.36), marble: () => M('#2b2826', 0.3, 0.12), brass: () => M('#e4ba68', 1, 0.18), rubber: () => M('#131415', 0, 0.62),
+    wood: () => M('#ffffff', 0, 0.36, { map: wood(['#c2946a', '#8a5a36', '#dcb087']) }), timber: () => M('#ffffff', 0, 0.26, { map: wood(['#5f2513', '#371208', '#8a4526']) }),
+    crystal: () => M('#f6fbff', 0, 0.04, { transparent: true, opacity: 0.34, envMapIntensity: 1.7 }), crystalcore: () => M('#ffffff', 0.4, 0.05, { transparent: true, opacity: 0.55 }),
+    glow: () => lit('#fffdf8', 1.9), goldglow: () => lit('#eccb8c', 0.7), spot: () => lit('#fff3e0', 5), cut: () => M('#777777', 1, 0.4),
+  };
+  return name => (made[name] ||= (recipes[name] || recipes.satin)());
+}
+
+/** Operating panels keep their photographed artwork on modelled buttons. */
+export function panelSurfaces(THREE, map, wrap) {
+  const glow = k => ({ emissive: '#ffffff', emissiveMap: map, emissiveIntensity: k }), made = {};
+  const recipes = { face: { metalness: 0.35, roughness: 0.36, ...glow(0.1) }, button: { metalness: 0.5, roughness: 0.24, ...glow(0.12) }, screen: { metalness: 0, roughness: 0.08, ...glow(0.75) }, blackglass: { metalness: 0, roughness: 0.05, ...glow(0.6) } };
+  return name => (recipes[name] ? made[name] ||= wrap(new THREE.MeshPhysicalMaterial({ map, ...recipes[name] })) : wrap(new THREE.MeshStandardMaterial({ color: '#c9cac9', metalness: 1, roughness: 0.3 })));
+}
