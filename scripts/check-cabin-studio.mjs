@@ -18,9 +18,10 @@ const open = async (url, setup) => {
   page.on('pageerror', error => errors.push(error.message)); page.setDefaultTimeout(60_000); await setup?.(page);
   await page.goto(url, { waitUntil: 'domcontentloaded' }); return { page, errors, close: () => context.close() };
 };
-const settled = page => page.waitForFunction(() => document.querySelector('.studio-canvas')?.getAttribute('aria-label') && !document.querySelector('.decor-preview').classList.contains('is-loading'));
+const settled = (page, shown = '') => page.waitForFunction(shown => document.querySelector('.studio-canvas')?.getAttribute('aria-label')?.includes(shown) && !document.querySelector('.decor-preview').classList.contains('is-loading'), shown);
 const param = (page, key) => new URL(page.url()).searchParams.get(key);
 
+const only = process.argv[2];
 const checks = {
   async 'customer picks, quoted reset and ride'() {
     const { page, errors, close } = await open(customer); await settled(page);
@@ -28,13 +29,26 @@ const checks = {
     assert.equal(param(page, 'b'), null, 'an unchanged quotation keeps its original link'); const original = page.url();
     assert.match(await page.locator('.picker-facts').textContent(), /450 kg.*1 m\/s.*3 .*floors.*1800 × 1500 × 2400 mm/);
     assert.equal(await page.locator('#manufacturerStep').count() ? await page.locator('#manufacturerStep').isVisible() : false, false, 'factory step stays out of the customer view');
-    await page.locator('[data-tab="handrailFinish"]').tap(); await page.locator('[data-pick="HR-19"]').tap(); await settled(page);
+    await page.locator('[data-tab="handrailFinish"]').tap(); await page.locator('[data-pick="HR-19"]').tap(); await page.waitForFunction(() => document.querySelector('.picker-status').textContent.includes('HR-19')); await settled(page);
     assert.match(param(page, 'b'), /^SC-C-A~/); assert.match(await page.locator('.picker-status').textContent(), /HR-19/);
     await page.locator('.decor-preview').screenshot({ path: fileURLToPath(new URL('picked.png', output)) });
     await page.locator('.picker-reset').tap(); await settled(page); assert.equal(page.url(), original, 'reset returns to the quoted link');
     await page.locator('.studio-ride').tap(); await page.waitForFunction(() => document.querySelector('.studio-hud strong').textContent === '3' && document.querySelector('.studio-ride').disabled);
     assert.match(await page.locator('.studio-speed').textContent(), /^1(\.0)? m\/s$/); await page.waitForFunction(() => !document.querySelector('.studio-ride').disabled);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); assert.deepEqual(errors, []); await close();
+  },
+  async 'a cabin looks the same however the customer reached it'() {
+    // Reflections and exposure are worked out per cabin; nothing of the previous cabin may stay behind.
+    const picture = async (page, name) => { await page.waitForFunction(() => getComputedStyle(document.querySelector('.studio-canvas')).opacity === '1' && getComputedStyle(document.querySelector('.studio-canvas')).filter === 'none'); return (await page.locator('.studio-canvas').screenshot({ path: fileURLToPath(new URL(`${name}.png`, output)) })).toString('base64'); };
+    const wood = `${origin}/?c=${encode({ ...quote, cabinStyle: 'SC-C08' })}&panel=0&page=decoration`;
+    const [direct, switched] = await Promise.all([open(wood), open(customer)]); await settled(direct.page, 'SC-C08'); const expected = await picture(direct.page, 'direct');
+    await settled(switched.page); await switched.page.locator('[data-pick="SC-C08"]').tap(); await settled(switched.page, 'SC-C08'); const actual = await picture(switched.page, 'switched');
+    const difference = await direct.page.evaluate(async ([a, b]) => {
+      const pixels = async data => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 60; const x = c.getContext('2d'); x.drawImage(image, 0, 0, 60, 60); return x.getImageData(0, 0, 60, 60).data; };
+      const [p, q] = await Promise.all([pixels(a), pixels(b)]); let sum = 0; for (let i = 0; i < p.length; i++) sum += Math.abs(p[i] - q[i]); return sum / (p.length * 0.75);
+    }, [expected, actual]);
+    console.log(`  average colour difference ${difference.toFixed(2)} of 255`); assert.ok(difference < 1, `the same cabin differs by ${difference.toFixed(1)} of 255`);
+    assert.deepEqual([...direct.errors, ...switched.errors], []); await direct.close(); await switched.close();
   },
   async 'when the cabin 3D cannot start, the photo and picker still work'() {
     // The model page takes the first WebGL context; a phone short of memory refuses the second.
@@ -54,6 +68,6 @@ const checks = {
   },
 };
 try {
-  const results = await Promise.allSettled(Object.entries(checks).map(async ([name, run]) => { await run(); console.log(`PASS ${name}`); }));
+  const results = await Promise.allSettled(Object.entries(checks).filter(([name]) => !only || name.includes(only)).map(async ([name, run]) => { await run(); console.log(`PASS ${name}`); }));
   const failed = results.filter(r => r.status === 'rejected'); failed.forEach(r => console.error(r.reason)); assert.equal(failed.length, 0);
 } finally { await browser.close(); }

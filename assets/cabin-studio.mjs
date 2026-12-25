@@ -14,6 +14,7 @@ function wallCanvas(style, color, trim, W, H, part) {
   const orm = (r, m) => `rgb(0,${Math.round(r * 255)},${Math.round(m * 255)})`;
   const rect = (x, y, w, h, fill, r = 0.4, m = 1) => { if (fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); } s.fillStyle = orm(r, m); s.fillRect(x, y, w, h); };
   const seam = x => { // folded sheet edges either side of a 4 mm joint
+    s.globalCompositeOperation = 'lighten'; s.fillStyle = 'rgb(0,112,0)'; s.fillRect(x - 0.01, 0, 0.02, H); s.globalCompositeOperation = 'source-over'; // a fold is never mirror-smooth, or it glitters
     c.fillStyle = 'rgba(14,14,16,.82)'; c.fillRect(x - 0.002, 0, 0.004, H); s.fillStyle = orm(0.8, 0.4); s.fillRect(x - 0.002, 0, 0.004, H);
     const g = z.createLinearGradient(x - 0.009, 0, x + 0.009, 0); for (const [at, v] of [[0, 255], [0.25, 225], [0.45, 60], [0.55, 60], [0.75, 225], [1, 255]]) g.addColorStop(at, `rgb(${v},${v},${v})`);
     z.fillStyle = g; z.fillRect(x - 0.009, 0, 0.018, H);
@@ -116,7 +117,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.05, 40);
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.09, minPolarAngle: 0.7, maxPolarAngle: 2.05, rotateSpeed: 0.55 });
-  const pmrem = new THREE.PMREMGenerator(renderer), cube = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const pmrem = new THREE.PMREMGenerator(renderer), softener = new THREE.PMREMGenerator(renderer), cubeOf = size => new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cube = cubeOf(512), bounce = cubeOf(256);
   // One lit room: its bounds, and the light Blender traced for it (floor, back, front and side tiles).
   const room = () => ({ uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uLight: { value: null }, uGain: { value: 1 } });
   const box = room(), lobby = room(), parts = createParts(THREE, GLTFLoader, BASE);
@@ -305,18 +306,22 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     cabin.walls.front.visible = all || outside || p.z < d / 2; cabin.landing.visible = !all && (outside || (p.z < d / 2 && doorOpen > 0.001));
     cabin.mask.visible = cabin.landing.visible && !outside;
   };
-  let slow = false; // set when a phone takes too long; later changes then reuse the last reflections
-  const capture = () => { // three passes, so metal reflects metal reflecting metal
-    const started = performance.now(), passes = !env ? 3 : slow ? 1 : 2;
-    const { h } = cabin.S, probe = new THREE.CubeCamera(0.02, 20, cube), keep = doorOpen; probe.position.set(0, h * 0.5, 0); setDoor(0); showSides(true);
+  const capture = () => { // three passes, so metal reflects metal reflecting metal; always from neutral, so nothing of the previous cabin stays behind
+    const started = performance.now();
+    const { h } = cabin.S, middle = new THREE.Vector3(0, h * 0.5, 0), keep = doorOpen; setDoor(0); showSides(true);
     renderer.shadowMap.needsUpdate = true;
-    for (let i = 0; i < passes; i++) { for (const m of cabin.reflective) m.envMap = env?.texture || neutral; probe.update(renderer, scene); const next = pmrem.fromCubemap(cube.texture); env?.dispose(); env = next; }
-    for (const m of cabin.reflective) m.envMap = env.texture;
+    let seen = neutral; const spent = [env];
+    for (const [target, filter] of [[bounce, softener], [bounce, softener], [cube, pmrem]]) { // the early bounces need less detail
+      for (const m of cabin.reflective) m.envMap = seen;
+      const probe = new THREE.CubeCamera(0.02, 20, target); probe.position.copy(middle); probe.update(renderer, scene); env = filter.fromCubemap(target.texture); seen = env.texture; spent.push(env);
+    }
+    for (const m of cabin.reflective) m.envMap = seen;
+    for (const o of spent) if (o !== env) o?.dispose();
     // Expose like a camera: meter the four walls and settle them at the same mid-grey in every cabin.
-    const eye = new THREE.CubeCamera(0.02, 20, meter), pixels = new Uint8Array(32 * 32 * 4); let sum = 0, count = 0; eye.position.copy(probe.position); eye.update(renderer, scene);
+    const eye = new THREE.CubeCamera(0.02, 20, meter), pixels = new Uint8Array(32 * 32 * 4); let sum = 0, count = 0; eye.position.copy(middle); eye.update(renderer, scene);
     for (const face of [0, 1, 4, 5]) { renderer.readRenderTargetPixels(meter, 0, 0, 32, 32, pixels, face); for (let i = 0; i < pixels.length; i += 4) { sum += Math.log(0.004 + (pixels[i] * 0.3 + pixels[i + 1] * 0.59 + pixels[i + 2] * 0.11) / 255); count++; } }
     const mean = Math.exp(sum / count); indoor = mean > 0.005 ? Math.min(4, Math.max(0.45, 0.86 * (0.41 / mean) ** 0.85)) : 0.86; setDoor(keep);
-    if (performance.now() - started > 1500) { slow = true; renderer.setPixelRatio(1); } // reading the meter waited for the GPU, so this is the true cost
+    if (performance.now() - started > 1500) renderer.setPixelRatio(1); // reading the meter waited for the GPU, so this is the true cost
   };
 
   const pose = name => {
@@ -369,6 +374,6 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     setView, setActive(on) { active = on; if (on) invalidate(); },
     ride(config, from, to) { if (!cabin || ride) return Promise.resolve(); cabin.sign(from + 1); setDoor(1); return new Promise(resolve => { ride = { plan: planRide(config, from, to), start: performance.now(), resolve }; invalidate(); }); },
     closeDoors() { setDoor(0); invalidate(); },
-    dispose() { observer.disconnect(); cancelAnimationFrame(raf); for (const o of cabin?.own || []) o.dispose(); env?.dispose(); cube.dispose(); meter.dispose(); pmrem.dispose(); renderer.dispose(); canvas.remove(); },
+    dispose() { observer.disconnect(); cancelAnimationFrame(raf); for (const o of cabin?.own || []) o.dispose(); env?.dispose(); cube.dispose(); bounce.dispose(); meter.dispose(); pmrem.dispose(); softener.dispose(); renderer.dispose(); canvas.remove(); },
   };
 }
