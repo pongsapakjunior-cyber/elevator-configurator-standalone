@@ -15,6 +15,8 @@ const waitPreview = (page, ceiling, floor) => page.waitForFunction(({ ceiling, f
   const img = document.querySelector('#decorPreviewImage');
   return img?.dataset.cabinPreview === 'ready' && img.dataset.previewCeiling === ceiling && img.dataset.previewFloor === floor && img.src.startsWith('data:image/') && img.complete && img.naturalWidth > 0;
 }, { ceiling, floor });
+// The 3D cabin opens first; this check covers the photo composite behind the Photo button.
+const showPhoto = page => page.locator('[data-mode="photo"]').click();
 const waitOriginal = (page, filename) => page.waitForFunction(filename => {
   const img = document.querySelector('#decorPreviewImage');
   return img?.dataset.cabinPreview === 'original' && new URL(img.src).pathname.endsWith(filename) && img.complete && img.naturalWidth > 0;
@@ -27,6 +29,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', msg => { if (msg.type() === 'warning' && msg.text().includes('Cabin finish preview unavailable')) warnings.push(msg.text()); });
     await page.goto(`${origin}/?page=decoration`, { waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await waitOriginal(page, 'sc-c-a.webp');
     assert.equal(await page.locator('.cabin-preview-note').isVisible(), false);
     await page.locator('#floorFinish').selectOption('MG-03');
@@ -41,12 +44,14 @@ try {
     assert.match(await page.locator('.cabin-preview-note').textContent(), /not a manufacturing specification/);
     await page.locator('.decor-preview').screenshot({ path: fileURLToPath(new URL(`editor-${width}.png`, output)) });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await waitPreview(page, 'CD-004', 'MG-03');
     assert.equal(await page.locator('#decorPreviewImage').getAttribute('src'), expected, 'URL reload reproduces the same finish composite');
     await page.locator('#qrDecoration').click();
     await page.locator('#qrCode svg').waitFor({ state: 'visible' });
     const customerUrl = await page.locator('#qrUrl').textContent();
     await page.goto(customerUrl, { waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await waitPreview(page, 'CD-004', 'MG-03');
     assert.equal(await page.locator('.cabin-preview-note').isVisible(), true, 'Customer view labels the composite as illustrative');
     assert.equal(await page.locator('#decorPreviewImage').getAttribute('src'), expected);
@@ -55,6 +60,7 @@ try {
     const editorUrl = new URL(customerUrl);
     editorUrl.searchParams.delete('panel');
     await page.goto(editorUrl.href, { waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await waitPreview(page, 'CD-004', 'MG-03');
     await page.locator('#cabinStyle').selectOption('SC-C-D');
     await waitOriginal(page, 'sc-c-d.webp');

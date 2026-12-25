@@ -13,9 +13,12 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const errors = [];
 const decode = code => JSON.parse(Buffer.from(code, 'base64url').toString('utf8'));
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+// The 3D cabin has its own checks; the photo view keeps this one quick.
+const showPhoto = page => page.locator('[data-mode="photo"]').click();
 const boot = async (page, url) => {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelectorAll('#landingDoorGrid [data-finish]').length === 11 && new URL(location.href).searchParams.has('c'));
+  await showPhoto(page);
 };
 
 try {
@@ -55,13 +58,16 @@ try {
     await page.locator('#landingDoorGrid').scrollIntoViewIfNeeded();
     await page.locator('#landingDoorGrid').screenshot({ path: fileURLToPath(new URL(`gallery-${width}.png`, output)) });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await page.waitForFunction(() => document.querySelector('#selectedLandingDoorCode').textContent === 'SD-007');
     await page.goto(customerUrl, { waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await page.waitForFunction(() => document.querySelector('#selectedLandingDoorCode').textContent === 'SD-007' && document.querySelector('#selectedLandingDoorImage').naturalWidth > 0);
     assert.equal(await page.locator('[data-decor="landingDoor"]').textContent(), 'SD-007');
     await page.locator('.decor-showcase').screenshot({ path: fileURLToPath(new URL(`customer-${width}.png`, output)) });
     const legacy = compact.slice(0, -1);
     await page.goto(`${origin}/?s=${encode(legacy)}&panel=0&page=decoration`, { waitUntil: 'domcontentloaded' });
+    await showPhoto(page);
     await page.waitForFunction(() => document.body.classList.contains('page-decoration'));
     assert.equal(await page.locator('#landingDoorFinish').inputValue(), 'none');
     assert.equal(await page.locator('.selected-finish[data-finish-category="landingDoor"]').isVisible(), false);

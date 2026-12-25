@@ -222,7 +222,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     const side = (w - dw) / 2, returnSkin = wallSkin(Math.max(side, 0.05), h, 'return'), front = d / 2, layout = doorLeaves(config, dw), tiers = 1 + Math.max(...layout.map(l => l.tier));
     const carSill = 0.03 + 0.03 * tiers, zw = front + carSill + 0.03 + 0.03 * tiers + 0.105; // landing wall face
     for (const s of [-1, 1]) { mesh(walls.front, plane(side, h), returnSkin, s * (dw / 2 + side / 2), h / 2, front).rotation.y = Math.PI; mesh(walls.front, block(0.004, dh, carSill), skin('graphite'), s * (dw / 2 + 0.002), dh / 2, front + 0.002 + carSill / 2); }
-    mesh(walls.front, plane(dw, h - dh), wallSkin(dw, Math.max(h - dh, 0.05), 'return'), 0, dh + (h - dh) / 2, front).rotation.y = Math.PI;
+    mesh(walls.front, plane(dw + 0.002, h - dh), wallSkin(dw, Math.max(h - dh, 0.05), 'return'), 0, dh + (h - dh) / 2, front).rotation.y = Math.PI;
     mesh(walls.front, block(dw, 0.004, carSill), skin('graphite'), 0, dh + 0.002, front + 0.002 + carSill / 2);
     for (const s of [-1, 1]) if (side > 0.06) { const k = slim(parts.trim(trimFile, 'skirting', 'x', side, skin)); place(walls.front, k, s > 0 ? w / 2 : -dw / 2, 0, front, Math.PI); }
     place(walls.front, parts.trim(trimFile, 'cornice', 'x', w, skin), w / 2, h, front, Math.PI);
@@ -267,30 +267,35 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     }
 
     // Landing: wall, door surround, hall button, floor sign, corridor.
-    const wallPaint = outside(new THREE.MeshStandardMaterial({ color: '#fbf8f1', roughness: 0.9 })), LW = Math.max(w, dw) + 2.4, LH = 2.9, outer = (LW - dw) / 2, wide = [], corridor = []; // hidden or narrowed when looking out from the cabin
+    const wallPaint = outside(new THREE.MeshStandardMaterial({ color: '#fbf8f1', roughness: 0.9 })), LW = Math.max(w, dw) + 2.4, LH = 2.9, outer = (LW - dw) / 2;
     for (const s of [-1, 1]) {
-      wide.push(mesh(landing, plane(outer, LH), wallPaint, s * (dw / 2 + outer / 2), LH / 2, zw));
-      const jamb = parts.trim(trimFile, 'jamb', 'y', dh + 0.06, hallSkinOf); jamb.scale.x = s; place(landing, jamb, s * dw / 2, 0, zw); wide.push(shade(landing, 0.2, dh + 0.1, s * (dw / 2 + 0.06), dh / 2, zw + 0.0015, 0, 0.32));
+      mesh(landing, plane(outer, LH), wallPaint, s * (dw / 2 + outer / 2), LH / 2, zw);
+      const jamb = parts.trim(trimFile, 'jamb', 'y', dh + 0.06, hallSkinOf); jamb.scale.x = s; place(landing, jamb, s * dw / 2, 0, zw); shade(landing, 0.2, dh + 0.1, s * (dw / 2 + 0.06), dh / 2, zw + 0.0015, 0, 0.32);
     }
-    wide.push(mesh(landing, plane(dw, LH - dh), wallPaint, 0, dh + (LH - dh) / 2, zw)); place(landing, parts.trim(trimFile, 'head', 'x', dw, hallSkinOf), -dw / 2, dh, zw);
+    mesh(landing, plane(dw + 0.006, LH - dh), wallPaint, 0, dh + (LH - dh) / 2, zw); place(landing, parts.trim(trimFile, 'head', 'x', dw, hallSkinOf), -dw / 2, dh, zw);
     const pocket = plainMat({ color: '#141416', roughness: 0.9, envMapIntensity: 0.2 }), pz = zw - 0.125 - 0.03 * tiers; // unlit shaft behind the frame
-    for (const s of [-1, 1]) wide.push(mesh(landing, plane(0.5, dh + 0.5), pocket, s * (dw / 2 + 0.25), (dh + 0.5) / 2, pz)); wide.push(mesh(landing, plane(dw, 0.5), pocket, 0, dh + 0.25, pz));
+    for (const s of [-1, 1]) mesh(landing, plane(0.5, dh + 0.5), pocket, s * (dw / 2 + 0.25), (dh + 0.5) / 2, pz); mesh(landing, plane(dw, 0.5), pocket, 0, dh + 0.25, pz);
     const lobbyMap = fromCanvas(paintedFloor('stone', 4, 4)); lobbyMap.wrapS = lobbyMap.wrapT = THREE.RepeatWrapping; lobbyMap.repeat.set(3, 2); own.push(lobbyMap);
-    const depth = 3.4, ground = mesh(landing, plane(LW, depth + 0.06), outside(new THREE.MeshPhysicalMaterial({ map: lobbyMap, color: '#b3b2b0', roughness: 0.26, clearcoat: 0.4, clearcoatRoughness: 0.12 })), 0, -0.002, zw + depth / 2 - 0.03); ground.rotation.x = -Math.PI / 2; corridor.push(ground);
+    const depth = 3.4, ground = mesh(landing, plane(LW, depth + 0.06), outside(new THREE.MeshPhysicalMaterial({ map: lobbyMap, color: '#b3b2b0', roughness: 0.26, clearcoat: 0.4, clearcoatRoughness: 0.12 })), 0, -0.002, zw + depth / 2 - 0.03); ground.rotation.x = -Math.PI / 2;
     mesh(landing, plane(LW, LH), outside(new THREE.MeshStandardMaterial({ color: '#d9d3c7', roughness: 0.95 })), 0, LH / 2, zw + depth).rotation.y = Math.PI;
-    for (const s of [-1, 1]) { const m = mesh(landing, plane(depth, LH), wallPaint, s * LW / 2, LH / 2, zw + depth / 2); m.rotation.y = -s * Math.PI / 2; wide.push(m); }
-    const roof = mesh(landing, plane(LW, depth), plainMat({ color: '#f4f2ee', roughness: 0.95, emissive: '#ffffff', emissiveIntensity: 0.25 }), 0, LH, zw + depth / 2); roof.rotation.x = Math.PI / 2; corridor.push(roof);
+    for (const s of [-1, 1]) { const m = mesh(landing, plane(depth, LH), wallPaint, s * LW / 2, LH / 2, zw + depth / 2); m.rotation.y = -s * Math.PI / 2; }
+    const roof = mesh(landing, plane(LW, depth), plainMat({ color: '#f4f2ee', roughness: 0.95, emissive: '#ffffff', emissiveIntensity: 0.25 }), 0, LH, zw + depth / 2); roof.rotation.x = Math.PI / 2;
     const hh = look.hallButton === 'HB-02' ? 0.3 : 0.34, hw = (hh * hallMap.image.width) / hallMap.image.height, bx = dw / 2 + 0.32;
-    place(landing, parts.copy(hallFile, 'panel', panelSkins(hallMap, outside)), bx, 1.15, zw); wide.push(shade(landing, hw + 0.05, hh + 0.05, bx, 1.144, zw + 0.0015, 0, 0.5));
+    place(landing, parts.copy(hallFile, 'panel', panelSkins(hallMap, outside)), bx, 1.15, zw); shade(landing, hw + 0.05, hh + 0.05, bx, 1.144, zw + 0.0015, 0, 0.5);
     const signCanvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), signMap = fromCanvas(signCanvas); own.push(signMap);
     const signMat = plainMat({ map: signMap, transparent: true, roughness: 0.8 });
     mesh(landing, plane(0.62, 0.62), signMat, 0, 1.62, zw + depth - 0.01).rotation.y = Math.PI; mesh(landing, plane(0.3, 0.3), signMat, bx, 1.78, zw + 0.006);
     const sign = n => { const k = signCanvas.getContext('2d'); k.clearRect(0, 0, 256, 256); k.fillStyle = '#26282b'; k.font = '600 210px system-ui, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(String(n), 128, 138); signMap.needsUpdate = true; };
 
+    // Seen from inside, the corridor may show only through the doorway: this frame hides the rest without drawing itself.
+    const mask = new THREE.Group(), blind = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); own.push(blind); group.add(mask);
+    for (const s of [-1, 1]) { mesh(mask, plane(8, 20), blind, s * (w / 2 + 4.03), 0, front + 0.024); mesh(mask, plane(w + 0.06, 8), blind, 0, s > 0 ? h + 4.02 : -4.02, front + 0.024); }
+    for (const m of mask.children) m.renderOrder = -1;
+
     const lamp = new THREE.SpotLight('#ffffff', 1.5, 0, 1.25, 1, 1.4); lamp.position.set(0, h - 0.04, 0); lamp.target.position.set(0, 0, 0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0015; lamp.shadow.camera.near = 0.1; lamp.shadow.camera.far = h + 0.2;
     group.add(lamp, lamp.target);
     for (const g of [walls.back, walls.left, walls.right]) g.children[0].receiveShadow = true;
-    return { group, walls, landing, wide, corridor, leaves, own, reflective, look, sign, config, S, zw, light: [light, gain[look.ceiling]], lobbyLight: [lobbyLight, gain.lobby], lobbySize: { LW, LH, depth } };
+    return { group, walls, landing, mask, leaves, own, reflective, look, sign, config, S, zw, light: [light, gain[look.ceiling]], lobbyLight: [lobbyLight, gain.lobby], lobbySize: { LW, LH, depth } };
   }
 
   const setDoor = open => { doorOpen = open; for (const [leaf, car, hall] of cabin?.leaves || []) car.position.x = hall.position.x = leaf.x0 + leaf.travel * open; };
@@ -298,17 +303,20 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     if (!cabin) return; const { w, d } = cabin.S, p = camera.position, outside = view === 'landing';
     cabin.walls.back.visible = all || p.z > -d / 2; cabin.walls.left.visible = all || p.x < w / 2; cabin.walls.right.visible = all || p.x > -w / 2;
     cabin.walls.front.visible = all || outside || p.z < d / 2; cabin.landing.visible = !all && (outside || (p.z < d / 2 && doorOpen > 0.001));
-    for (const m of cabin.wide) m.visible = outside; for (const m of cabin.corridor) m.scale.x = outside ? 1 : 0.5;
+    cabin.mask.visible = cabin.landing.visible && !outside;
   };
+  let slow = false; // set when a phone takes too long; later changes then reuse the last reflections
   const capture = () => { // three passes, so metal reflects metal reflecting metal
+    const started = performance.now(), passes = !env ? 3 : slow ? 1 : 2;
     const { h } = cabin.S, probe = new THREE.CubeCamera(0.02, 20, cube), keep = doorOpen; probe.position.set(0, h * 0.5, 0); setDoor(0); showSides(true);
     renderer.shadowMap.needsUpdate = true;
-    for (let i = 0; i < 3; i++) { for (const m of cabin.reflective) m.envMap = env?.texture || neutral; probe.update(renderer, scene); const next = pmrem.fromCubemap(cube.texture); env?.dispose(); env = next; }
+    for (let i = 0; i < passes; i++) { for (const m of cabin.reflective) m.envMap = env?.texture || neutral; probe.update(renderer, scene); const next = pmrem.fromCubemap(cube.texture); env?.dispose(); env = next; }
     for (const m of cabin.reflective) m.envMap = env.texture;
     // Expose like a camera: meter the four walls and settle them at the same mid-grey in every cabin.
     const eye = new THREE.CubeCamera(0.02, 20, meter), pixels = new Uint8Array(32 * 32 * 4); let sum = 0, count = 0; eye.position.copy(probe.position); eye.update(renderer, scene);
     for (const face of [0, 1, 4, 5]) { renderer.readRenderTargetPixels(meter, 0, 0, 32, 32, pixels, face); for (let i = 0; i < pixels.length; i += 4) { sum += Math.log(0.004 + (pixels[i] * 0.3 + pixels[i + 1] * 0.59 + pixels[i + 2] * 0.11) / 255); count++; } }
     const mean = Math.exp(sum / count); indoor = mean > 0.005 ? Math.min(4, Math.max(0.45, 0.86 * (0.41 / mean) ** 0.85)) : 0.86; setDoor(keep);
+    if (performance.now() - started > 1500) { slow = true; renderer.setPixelRatio(1); } // reading the meter waited for the GPU, so this is the true cost
   };
 
   const pose = name => {

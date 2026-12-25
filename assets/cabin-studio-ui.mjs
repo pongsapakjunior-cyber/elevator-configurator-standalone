@@ -9,6 +9,9 @@ const TABS = [
 const VIEWS = [['doors', 'ด้านประตู', 'Doors'], ['back', 'ผนังหลัง', 'Back wall'], ['corner', 'มุมกว้าง', 'Corner'], ['landing', 'หน้าลิฟต์', 'Landing']];
 const thumb = id => new URL(`./studio/thumbs/${id.toLowerCase()}.webp`, import.meta.url).href;
 const two = (th, en) => `<b lang="th">${th}</b><small lang="en">${en}</small>`;
+// The choice of 3D or photo lasts for the visit. Storage can be blocked, which is fine.
+const remembered = () => { try { return sessionStorage.getItem('cabin-view') === 'photo' ? 'photo' : null; } catch { return null; } };
+const remember = mode => { try { sessionStorage.setItem('cabin-view', mode); } catch { /* private browsing */ } };
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
 export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabins, libraries, onPick, onCopy }) {
@@ -23,7 +26,7 @@ export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabin
   </div>`);
   preview.prepend(root);
   const $ = q => root.querySelector(q), host = $('.studio-host'), hud = $('.studio-hud'), rideButton = $('.studio-ride');
-  let studio = null, loading = null, config = null, active = false, mode = embedded ? 'photo' : '3d', broken = false, tab = 'cabinStyle', floor = 0, drawn = '';
+  let studio = null, loading = null, config = null, active = false, mode = embedded ? 'photo' : remembered() || '3d', broken = false, tab = 'cabinStyle', floor = 0, drawn = '';
 
   const effective = () => (mode === '3d' && !broken && config && hasStudio(config.cabinStyle) ? '3d' : 'photo');
   const paint = () => {
@@ -55,7 +58,7 @@ export function mountCabinStudio({ preview, main, clean, embedded, quoted, cabin
   root.addEventListener('click', event => {
     const view = event.target.closest('[data-view]'), next = event.target.closest('[data-mode]');
     if (view && studio && !studio.riding) { studio.setView(view.dataset.view); paint(); }
-    if (next) { mode = next.dataset.mode; show(); }
+    if (next) { mode = next.dataset.mode; if (!embedded) remember(mode); show(); }
   });
 
   // Customer panel: finishes can change, size and performance cannot.
