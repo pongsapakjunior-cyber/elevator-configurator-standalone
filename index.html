@@ -357,6 +357,7 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 </script>
 <link rel="stylesheet" href="./assets/model-presentation.css">
+<link rel="stylesheet" href="./assets/cabin-studio.css">
 <style>
   html, body { margin: 0; height: 100%; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
   body { display: grid; grid-template-columns: 360px 1fr; grid-template-rows: 64px 1fr auto; height: 100vh; overflow: hidden; }
@@ -917,6 +918,8 @@ import { createFloorTrip } from './assets/floor-trip.mjs';
 import { createSpeedPlanner } from './assets/speed-planner.mjs';
 import { LANDING_DOOR_OPTIONS, normalizeLandingDoorFinish } from './assets/landing-doors.mjs';
 import { updateCabinPreview } from './assets/cabin-preview.mjs';
+import { changedFinishes, decodeQuoted, encodeQuoted, loadAreaCheck, pickFinishes } from './assets/cabin-studio-data.mjs';
+import { mountCabinStudio } from './assets/cabin-studio-ui.mjs';
 import { inspectOverhead } from './assets/overhead-policy.mjs';
 import { createManufacturerUI, sanitizeManufacturer } from './assets/manufacturer.mjs';
 
@@ -1763,6 +1766,7 @@ const FINISH_LIBRARIES = [
   // ?panel=0 hides editing controls for the customer-facing view.
   const clean = search.get('panel') === '0';
   if (clean) document.body.classList.add('clean');
+  if (clean && activePage !== 'manufacturer') document.getElementById('manufacturerStep').hidden = true;
   // Load a compact customer configuration (?s=) or a legacy/full editor configuration (?c=).
   try {
     const s = search.get('s');
@@ -1849,6 +1853,18 @@ const FINISH_LIBRARIES = [
     syncOptionalSummary('controller', config.controllerFinish);
     syncOptionalSummary('landingDoor', config.landingDoorFinish);
   };
+  // Customers can restyle the quoted lift; ?b= remembers what was quoted once they change it.
+  const quotedFinishes = decodeQuoted(search.get('b')) || pickFinishes(read());
+  const studioUI = mountCabinStudio({
+    preview: document.querySelector('.decor-preview'), main: document.querySelector('.decor-main'), clean, embedded, quoted: quotedFinishes,
+    cabins: CABIN_OPTIONS, libraries: FINISH_LIBRARIES,
+    onPick: choices => {
+      for (const [key, value] of Object.entries(choices)) document.getElementById(key).value = value;
+      if ('cabinStyle' in choices && !('cabinSelected' in choices)) document.getElementById('cabinSelected').value = '1';
+      clearTimeout(timer); rebuild();
+    },
+    onCopy: () => copyCustomerLink(),
+  });
   const updateUrls = () => {
     if (!currentCode || !currentCompactCode) return;
     const pagePart = activePage === 'manufacturer' ? '&page=manufacturer' : activePage === 'decoration' ? '&page=decoration' : '';
@@ -1858,9 +1874,10 @@ const FINISH_LIBRARIES = [
     if (embedded && bridgeInstanceId) embedParams.set('instanceId', bridgeInstanceId);
     const embedPart = embedParams.size ? `&${embedParams}` : '';
     const stateCode = clean && activePage !== 'manufacturer' ? `s=${currentCompactCode}` : `c=${currentCode}`;
-    history.replaceState(null, '', `?${stateCode}${clean ? '&panel=0' : ''}${pagePart}${embedPart}`);
+    const quotedPart = clean && !embedded && changedFinishes(quotedFinishes, pickFinishes(read())).length ? `&b=${encodeQuoted(quotedFinishes)}` : '';
+    history.replaceState(null, '', `?${stateCode}${quotedPart}${clean ? '&panel=0' : ''}${pagePart}${embedPart}`);
     canonicalCustomerUrl = `${location.origin}${location.pathname}?s=${currentCompactCode}&panel=0`;
-    shareUrl = `${canonicalCustomerUrl}${pagePart}`;
+    shareUrl = `${canonicalCustomerUrl}${quotedPart}${pagePart}`;
   };
   const setPage = (page) => {
     if (page === 'manufacturer') { clearTimeout(timer); rebuild('manufacturer-view'); }
@@ -1872,6 +1889,9 @@ const FINISH_LIBRARIES = [
     document.getElementById('decorationStep').setAttribute('aria-pressed', String(activePage === 'decoration'));
     document.getElementById('manufacturerStep').setAttribute('aria-pressed', String(activePage === 'manufacturer'));
     updateUrls();
+    studioUI.setActive(activePage === 'decoration');
+    // The assembly model is off-screen on other pages; phones should not keep drawing it.
+    stage._renderer?.setAnimationLoop?.(activePage === 'model' ? stage._loop : null);
     if (activePage === 'model') setTimeout(reframe, 50);
   };
   const bridgeFinishMetadata = (category, selectedId) => {
@@ -1990,6 +2010,11 @@ const FINISH_LIBRARIES = [
     document.getElementById('persons').value = persons;
     const travel = P.floorHeights.reduce((a, b) => a + b, 0);
     syncDecorationUI(P);
+    studioUI.update(P);
+    if (!clean) {
+      const load = loadAreaCheck(P);
+      if (load && !load.ok) notesEl.insertAdjacentHTML('beforeend', `<span>Check load: a ${load.area.toFixed(2)} m² car normally needs about ${fmt(load.neededKg)} kg, not ${fmt(P.capacity)} kg (EN 81-20 allows up to ${load.limit.toFixed(2)} m²). Staff note only — not shown to the customer.</span>`);
+    }
     manufacturerUI.update(raw, notes);
     const set = (k, v) => spec.querySelector(`[data-k="${k}"]`).textContent = v;
     document.getElementById('modelHeading').textContent = P.elevatorType === 'mrl' ? 'MRL traction elevator' : 'Traction elevator';
