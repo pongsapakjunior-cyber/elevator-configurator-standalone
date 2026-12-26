@@ -931,6 +931,14 @@ const CABIN_OPTIONS = [
   { id: 'GLASS-DARK', image: 'glass-dark.webp', group: 'Glass & observation', description: 'Square dark cabin with white light lines and glass on two sides.' },
   { id: 'GLASS-WHITE', image: 'glass-white.webp', group: 'Glass & observation', description: 'White faceted cabin with an angled glass front.' },
   { id: 'GLASS-ROUND', image: 'glass-round.webp', group: 'Glass & observation', description: 'Round stainless cabin with a sunburst ceiling and sloping ends.' },
+  { id: 'SC-C61', image: 'sc-c61.webp', group: 'Signature', description: 'Warm gold metal with mirror bands, a light-grid ceiling and inlaid stone floor.' },
+  { id: 'SC-C71', image: 'sc-c71.webp', group: 'Signature', description: 'Bronze mirror panels, broad ceiling lights and a pale floor with a dark stone border.' },
+  { id: 'SC-C13', image: 'sc-c13.webp', group: 'Mirror etch', description: 'Silver steel with mirror strips, a black spotlight band and dark-bordered marble.' },
+  { id: 'SC-C042', image: 'sc-c042.webp', group: 'Mirror etch', description: 'Fine mesh-pattern mirror walls, a light-grid ceiling and white marble with a dark line.' },
+  { id: 'SC-H224', image: 'sc-h224.webp', group: 'Home lift', description: 'Black framed glass cabin with a galaxy light ceiling and a dark floor.' },
+  { id: 'SC-H225', image: 'sc-h225.webp', group: 'Home lift', description: 'Graphite framed glass cabin with a pale stone-tone floor.' },
+  { id: 'SC-H226', image: 'sc-h226.webp', group: 'Home lift', description: 'Silver framed glass cabin with a slim light line around the ceiling.' },
+  { id: 'SC-H227', image: 'sc-h227.webp', group: 'Home lift', description: 'Dark bronze framed glass cabin with blue light lines in the ceiling.' },
 ];
 
 const CEILING_OPTIONS = ['CD-001', 'CD-003', 'CD-004', 'CD-005', 'CD-010', 'CD-012', 'CD-013', 'CD-014', 'CD-016', 'CD-018', 'CD-019', 'CD-020']
@@ -1027,6 +1035,10 @@ const FINISH_LIBRARIES = [
   });
   const numericIds = new Set(['capacity', 'speed', 'carW', 'carD', 'carH', 'doorW', 'doorPanels', 'entrances', 'roping', 'shaftW', 'shaftD', 'pit', 'overhead', 'floors', 'floorToFloor', 'cabinSelected']);
   const cabinStyleEl = document.getElementById('cabinStyle'), cabinGrid = document.getElementById('cabinGrid');
+  const showChosenCabin = () => requestAnimationFrame(() => { // the list scrolls on wide screens: bring the chosen card into it
+    const card = cabinGrid.querySelector('.selected'); if (!card || cabinGrid.scrollHeight <= cabinGrid.clientHeight) return;
+    if (card.offsetTop < cabinGrid.scrollTop || card.offsetTop + card.offsetHeight > cabinGrid.scrollTop + cabinGrid.clientHeight) cabinGrid.scrollTop = card.offsetTop - 8;
+  });
   cabinStyleEl.innerHTML = CABIN_OPTIONS.map(o => `<option value="${o.id}">${o.id} — ${o.group}</option>`).join('');
   cabinStyleEl.value = DEFAULTS.cabinStyle;
   const graniteGroup = document.createElement('optgroup');
@@ -1244,6 +1256,7 @@ const FINISH_LIBRARIES = [
       card.classList.toggle('selected', selected);
       card.setAttribute('aria-pressed', String(selected));
     });
+    showChosenCabin();
     FINISH_LIBRARIES.forEach(library => {
       const requestedId = config[`${library.category}Finish`];
       const selectedId = library.options.some(option => option.id === requestedId) ? requestedId : 'none';
@@ -1313,7 +1326,7 @@ const FINISH_LIBRARIES = [
     document.getElementById('decorationStep').setAttribute('aria-pressed', String(activePage === 'decoration'));
     document.getElementById('manufacturerStep').setAttribute('aria-pressed', String(activePage === 'manufacturer'));
     updateUrls();
-    studioUI.setActive(activePage === 'decoration');
+    studioUI.setActive(activePage === 'decoration'); showChosenCabin();
     // The assembly model is off-screen on other pages; phones should not keep drawing it.
     stage._renderer?.setAnimationLoop?.(activePage === 'model' ? stage._loop : null);
     if (activePage === 'model') setTimeout(reframe, 50);

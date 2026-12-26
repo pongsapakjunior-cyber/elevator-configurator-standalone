@@ -1,5 +1,5 @@
 // Decoration-page controls around the 3D cabin: views, ride, and the customer's list of chosen finishes.
-import { hasStudio } from './cabin-studio-data.mjs';
+import { hasStudio, isGlass } from './cabin-studio-data.mjs';
 import { metresPerMinute, speedText, usualPersons } from './lift-range.mjs';
 
 const PARTS = [
@@ -7,6 +7,8 @@ const PARTS = [
   ['copFinish', 'แผงปุ่มในลิฟต์', 'Control panel'], ['landingDoorFinish', 'ประตูชั้น', 'Landing door'], ['hallButtonFinish', 'ปุ่มเรียก', 'Hall button'], ['controllerFinish', 'ชุดควบคุม', 'Controller'],
 ];
 const VIEWS = [['doors', 'ด้านประตู', 'Doors'], ['back', 'ผนังหลัง', 'Back wall'], ['corner', 'มุมกว้าง', 'Corner'], ['landing', 'หน้าลิฟต์', 'Landing']];
+// A glass cabin is looked at from outside first, and the view back is the view out.
+const GLASS_VIEWS = [['corner', 'ด้านนอก', 'Outside'], ['doors', 'ภายใน', 'Inside'], ['back', 'มองออกไป', 'View out'], ['landing', 'หน้าลิฟต์', 'Landing']];
 export const productPhoto = id => new URL(`./studio/photos/${id.toLowerCase()}.webp`, import.meta.url).href;
 const two = (th, en) => `<b lang="th">${th}</b><small lang="en">${en}</small>`;
 // The choice of 3D or photo lasts for the visit. Storage can be blocked, which is fine.
@@ -22,15 +24,17 @@ export function mountCabinStudio({ preview, main, clean, embedded, cabins, libra
     <div class="studio-top"><div class="studio-mode" role="group" aria-label="Preview type"><button type="button" data-mode="3d">3D</button><button type="button" data-mode="photo">${two('ภาพถ่าย', 'Photo')}</button></div>
       <button type="button" class="studio-ride">${two('ลองขึ้นลิฟต์', 'Take a ride')}</button></div>
     <div class="studio-hud" aria-live="off" hidden><span class="studio-arrow"></span><strong></strong><span class="studio-speed"></span></div>
-    <div class="studio-views" role="group" aria-label="Camera view">${VIEWS.map(([id, th, en]) => `<button type="button" data-view="${id}">${two(th, en)}</button>`).join('')}</div>
+    <div class="studio-views" role="group" aria-label="Camera view"></div>
   </div>`);
   preview.prepend(root);
   const $ = q => root.querySelector(q), host = $('.studio-host'), hud = $('.studio-hud'), rideButton = $('.studio-ride');
-  let studio = null, loading = null, config = null, active = false, mode = embedded ? 'photo' : remembered() || '3d', broken = false, floor = 0;
+  let studio = null, loading = null, config = null, active = false, views = null, mode = embedded ? 'photo' : remembered() || '3d', broken = false, floor = 0;
 
   const effective = () => (mode === '3d' && !broken && config && hasStudio(config.cabinStyle) ? '3d' : 'photo');
   const paint = () => {
     const now = effective(); preview.classList.toggle('is-3d', now === '3d'); preview.classList.toggle('no-3d', broken || !!config && !hasStudio(config.cabinStyle));
+    const wanted = isGlass(config?.cabinStyle) ? GLASS_VIEWS : VIEWS;
+    if (views !== wanted) { views = wanted; $('.studio-views').innerHTML = views.map(([id, th, en]) => `<button type="button" data-view="${id}">${two(th, en)}</button>`).join(''); }
     root.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === now)));
     root.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(!!studio && b.dataset.view === studio.view)));
     studio?.setActive(active && now === '3d');
@@ -48,7 +52,11 @@ export function mountCabinStudio({ preview, main, clean, embedded, cabins, libra
   host.addEventListener('studio-lost', () => fail(new Error('WebGL context lost')));
 
   const levels = () => (config.floorHeights?.length || Math.max(1, (config.floors || 2) - 1)) + 1;
-  const onFrame = s => { hud.querySelector('strong').textContent = s.floor + 1; hud.querySelector('.studio-arrow').textContent = s.direction > 0 ? '▲' : s.direction < 0 ? '▼' : ''; };
+  let looking = false;
+  const onFrame = s => {
+    if (isGlass(config.cabinStyle)) { // the doors close, the view goes by, the doors open
+      const travelling = s.direction !== 0; if (travelling !== looking) { looking = travelling; studio.setView(travelling ? 'back' : 'doors'); paint(); }
+    } hud.querySelector('strong').textContent = s.floor + 1; hud.querySelector('.studio-arrow').textContent = s.direction > 0 ? '▲' : s.direction < 0 ? '▼' : ''; };
   rideButton.onclick = async () => {
     if (!studio?.ready || studio.riding) return;
     const top = levels() - 1, from = floor > top ? 0 : floor, to = from === 0 ? top : 0; studio.setView('doors'); paint();

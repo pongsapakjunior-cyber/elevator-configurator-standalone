@@ -14,9 +14,10 @@ export function createParts(THREE, GLTFLoader, base) {
     const node = source.clone(); node.traverse(o => { if (o.isMesh) o.material = skin(o.material.name); }); return node;
   };
 
-  function ceiling(file, { w, d }, skin) {
+  function ceiling(file, { w, d }, skin, keep = () => true) {
     const group = new THREE.Group(), sx = w / REF.w, sz = d / REF.d; group.scale.set(sx, 1, sz);
     for (const source of file.children) {
+      if (source.name.startsWith('spot_') && !keep(source.position.x * sx, source.position.z * sz)) continue; // outside a curved cabin
       const node = copy(file, source.name, skin);
       if (source.name.startsWith('spot_')) node.scale.set(1 / sx, 1, 1 / sz); // downlights stay round
       group.add(node);
@@ -34,9 +35,36 @@ export function createParts(THREE, GLTFLoader, base) {
     return group;
   }
 
+  /** The same rail bent along a line [[x, z]] that runs with the cabin on its left, following curved or angled glass. */
+  function bentRail(file, line, end, skin) {
+    const group = new THREE.Group(), reach = 0.066, n = line.length; // the bar's distance from the wall in every rail model
+    const along = line.slice(1).map(([x, z], i) => { const dx = x - line[i][0], dz = z - line[i][1], l = Math.hypot(dx, dz); return { dx: dx / l, dz: dz / l }; });
+    const inward = i => { const a = along[Math.max(0, i - 1)], b = along[Math.min(n - 2, i)], k = 1 + a.dx * b.dx + a.dz * b.dz; return [-(a.dz + b.dz) / k, (a.dx + b.dx) / k]; };
+    const axis = line.map(([x, z], i) => { const [ix, iz] = inward(i); return [x + ix * reach, z + iz * reach]; });
+    const put = (name, at, i, shift, stretch) => { const node = copy(file, name, skin); if (!node) return; const { dx, dz } = along[i]; node.position.set(at[0] + dz * reach + dx * shift, 0, at[1] - dx * reach + dz * shift); node.rotation.y = Math.atan2(-dz, dx); if (stretch) node.scale.x = stretch; group.add(node); return node; };
+    for (let i = 0; i < n - 1; i++) {
+      const length = Math.hypot(axis[i + 1][0] - axis[i][0], axis[i + 1][1] - axis[i][1]), first = i === 0, last = i === n - 2, from = first ? end : -0.002, to = last ? length - end : length + 0.002;
+      put('mid', axis[i], i, from, Math.max(0.004, to - from));
+      if (first) { put('end', axis[i], i, 0); put('bracket', axis[i], i, end * 0.5 + 0.06); }
+      if (last) { put('end', axis[i + 1], i, 0).scale.x = -1; put('bracket', axis[i + 1], i, -end * 0.5 - 0.06); }
+    }
+    return group;
+  }
+
+  /** The outside of a glass cabin, stretched to the car: `top` parts ride on the ceiling, `tall` and `post` parts reach from floor to ceiling. */
+  function shell(file, { w, d, h }, ref, skin) {
+    const group = new THREE.Group(), front = [], rear = [], sx = w / ref.w, sz = d / ref.d; group.scale.set(sx, 1, sz);
+    for (const source of file.children) {
+      const node = copy(file, source.name, skin), kind = source.name.match(/^[a-z]+/)[0];
+      if (kind === 'top') node.position.y += h; else if (kind === 'tall') node.scale.y = h; else if (kind === 'post') node.scale.set(1 / sx, h, 1 / sz);
+      if (source.name.includes('front')) front.push(node); if (source.name.endsWith('wall')) rear.push(node); group.add(node);
+    }
+    return { group, front, rear };
+  }
+
   /** One-metre trim profile, stretched along its own axis. */
   const trim = (file, name, axis, length, skin) => { const node = copy(file, name, skin); node.scale[axis] = length; return node; };
-  return { load, copy, ceiling, rail, trim };
+  return { load, copy, ceiling, rail, bentRail, shell, trim };
 }
 
 /** Straight-grained veneer, one metre square; tiles in both directions. */
@@ -52,7 +80,7 @@ export function woodCanvas(tones) {
 }
 
 /** Materials for the modelled parts, by the names Blender gave them. `wrap` finishes each one for its room. */
-export function surfaces(THREE, { wrap, keep, tiled }) {
+export function surfaces(THREE, { wrap, keep, tiled, art }) {
   const made = {}, M = (color, metalness, roughness, extra = {}) => wrap(new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra }));
   const lit = (color, k) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.set(color).multiplyScalar(k); return keep(m); };
   const wood = tones => tiled(woodCanvas(tones));
@@ -62,6 +90,10 @@ export function surfaces(THREE, { wrap, keep, tiled }) {
     gold: () => M('#e2c27e', 1, 0.26), golddark: () => M('#a07c42', 1, 0.3), navy: () => M('#26395e', 0.7, 0.32), bronze: () => M('#7d5a25', 1, 0.36), marble: () => M('#2b2826', 0.3, 0.12), brass: () => M('#e4ba68', 1, 0.18), rubber: () => M('#131415', 0, 0.62),
     wood: () => M('#ffffff', 0, 0.36, { map: wood(['#c2946a', '#8a5a36', '#dcb087']) }), timber: () => M('#ffffff', 0, 0.26, { map: wood(['#5f2513', '#371208', '#8a4526']) }),
     crystal: () => M('#f6fbff', 0, 0.04, { transparent: true, opacity: 0.34, envMapIntensity: 1.7 }), crystalcore: () => M('#ffffff', 0.4, 0.05, { transparent: true, opacity: 0.55 }),
+    copper: () => M('#bd9069', 1, 0.24), ink: () => M('#232325', 0.55, 0.34), taupe: () => M('#66625c', 0.7, 0.36), silver: () => M('#d3d1cc', 0.6, 0.38), umber: () => M('#3a3029', 0.7, 0.32),
+    artglow: () => M('#050507', 0, 0.07, { emissive: '#ffffff', emissiveMap: art, emissiveIntensity: 1.5, side: THREE.DoubleSide }), // a printed, back-lit ceiling
+    charcoal: () => M('#2c2d30', 0.6, 0.42), champagne: () => M('#cdb894', 0.75, 0.4), warm: () => M('#b59a6c', 0.8, 0.38), dark: () => M('#454547', 0.6, 0.36), goldmirror: () => M('#e3b45c', 1, 0.12),
+    glass: () => M('#0b1211', 0, 0.02, { opacity: 0.07, envMapIntensity: 0.6 }), smoke: () => M('#0a0908', 0, 0.03, { opacity: 0.8, envMapIntensity: 0.4 }), line: () => lit('#fffaf0', 2.4),
     glow: () => lit('#fffdf8', 1.9), goldglow: () => lit('#eccb8c', 0.7), spot: () => lit('#fff3e0', 5), cut: () => M('#777777', 1, 0.4),
   };
   return name => (made[name] ||= (recipes[name] || recipes.satin)());

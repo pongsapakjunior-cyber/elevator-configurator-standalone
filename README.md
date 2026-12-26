@@ -57,7 +57,8 @@ The Decoration step opens on a 3D cabin built at the quoted car size; **Photo** 
 
 - `assets/cabin-studio-data.mjs`: cabin looks, door layout, ride timing and link data (no DOM). `RIDE` holds the door times, acceleration and jerk used by both the cabin ride and the model page.
 - `assets/cabin-studio.mjs`, `cabin-studio-parts.mjs`, `cabin-studio-ui.mjs`, `cabin-studio.css`: the viewer, the Blender parts and the list of chosen finishes.
-- Curved and full-glass cabins (`SSE-210`, `SSE-240`, `SC-H206`, `SSE-260` and the four `GLASS-…` cabins) have no 3D cabin and show their picture. The `GLASS-…` pictures are Blender models that follow the brochure's "Glass & Observation" page by eye; the names are placeholders until the factory codes are known. Rebuild them with `python scripts/blender/render_glass_cabins.py`. The photograph is also the fallback when the 3D cabin cannot start. Inside the dashboard the photograph opens first.
+- Glass cabins (`SSE-…`, `SC-H…` and the four `GLASS-…`) open from the outside and can be seen from inside, looking out and from the landing. Their outside shells come from `scripts/blender/build_glass_cabins.py` and the city they look out on from `scripts/blender/render_outlook.py`. The names of the `GLASS-…` cabins are placeholders until the factory codes are known; `render_glass_cabins.py` makes their pictures.
+- The photograph is the fallback when the 3D cabin cannot start. Inside the dashboard the photograph opens first.
 
 Ceilings, handrails, operating panels, door frames, sills and trims are modelled in Blender by script. They follow the catalogue pictures by eye and are not manufacturing data. To change one, edit the script and rebuild:
 
@@ -65,6 +66,8 @@ Ceilings, handrails, operating panels, door frames, sills and trims are modelled
 pip install bpy==5.3.1 numpy pillow          # Python 3.13
 python scripts/blender/build_parts.py cd-004 # shapes -> assets/studio/parts
 python scripts/blender/bake_light.py cd-004  # how that ceiling lights the cabin -> assets/studio/light
+python scripts/blender/build_glass_cabins.py sse-240  # outside of a glass cabin -> assets/studio/parts
+python scripts/blender/render_outlook.py     # view out of the glass -> assets/studio/outlook.webp
 python scripts/build-studio-textures.py      # floors, doors, panel faces and thumbnails
 ```
 

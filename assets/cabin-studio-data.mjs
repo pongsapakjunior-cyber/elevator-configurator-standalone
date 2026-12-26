@@ -12,12 +12,49 @@ export const CABIN_LOOKS = Object.freeze({
   'SC-C102': { wall: 'lines', color: '#c9c7be', ceiling: 'sc-c102', floor: 'hm-785', rail: 'HR-08' },
   'SC-C103': { wall: 'broken', color: '#b7b9bb', ceiling: 'sc-c103', floor: 'hm-7113', rail: 'HR-08' },
   'SC-C104': { wall: 'waves', color: bright, ceiling: 'sc-c104', floor: 'hm-7110', rail: 'HR-08' },
+  // From the website's design pages.
+  'SC-C61': { wall: 'gold-lines', color: '#d6ba84', trim: '#e6c98c', ceiling: 'sc-c61', floor: 'cream-inlay', rail: 'HR-17' },
+  'SC-C71': { wall: 'copper', color: '#b98d68', trim: '#cfa883', ceiling: 'sc-c71', floor: 'cream-border', rail: 'HR-17' },
+  'SC-C13': { wall: 'mirror-strips', color: '#b9babb', ceiling: 'sc-c13', floor: 'hm-702', rail: 'HR-05' },
+  'SC-C042': { wall: 'mesh', color: '#a3a5a7', ceiling: 'sc-c042', floor: 'marble-line', rail: 'HR-05' },
   'CAR-ELEVATOR': { wall: 'plates', color: '#aeb2b8', ceiling: 'cargo', floor: 'checker' },
   'BED-ELEVATOR': { wall: 'ribs', color: '#d3d6d8', ceiling: 'sc-c103', floor: 'hm-7113', rail: 'HR-08' },
+  // Glass & observation cabins. `glass` describes the car around the room; lengths are at the size the Blender shells are drawn (GLASS_REF).
+  'SSE-210': { wall: 'satin', color: '#cfd1d2', ceiling: 'sse-210', floor: 'mg-28', rail: 'HR-05', glass: { plan: 'rect', left: [[-0.17, 0.17], [0.6, 0.75]], right: [[-0.17, 0.17], [0.6, 0.75]], above: 0.42, below: 0.3, turn: 34, lift: -2 } },
+  'SSE-240': { wall: 'satin', color: '#cfd1d2', ceiling: 'sse-240', floor: 'marble', rail: 'HR-05', glass: { plan: 'round', left: [[0.1, 0.75]], right: [[0.1, 0.75]], above: 0.98, below: 0.98, turn: 46, lift: 0 } },
+  'SC-H206': { wall: 'goldframe', color: '#d9b878', trim: '#e0bd77', ceiling: 'sc-h206', floor: 'fl-013', glass: { plan: 'rect', left: [[0.676, 0.75]], right: [[0.676, 0.75]], above: 0.08, below: 0.1, turn: 20, lift: 0, doors: true } },
+  'SSE-260': { wall: 'satin', color: '#cfd1d2', ceiling: 'sse-260', floor: 'marble', rail: 'HR-06', glass: { plan: 'round', left: [[0.1, 0.75]], right: [[0.1, 0.75]], above: 0.84, below: 0.8, turn: 46, lift: 0 } },
+  'SC-H224': { wall: 'satin', color: '#2a2a2c', ceiling: 'sc-h224', floor: 'mg-02', glass: { plan: 'rect', left: [[0.12, 0.4]], right: [[-0.14, 0.16]], above: 0.16, below: 0.17, turn: 38, lift: -4, doors: true, frame: 'ink', tablet: 0.01 } },
+  'SC-H225': { wall: 'satin', color: '#77726b', ceiling: 'sc-h225', floor: 'plain-stone', glass: { plan: 'rect', left: [[0.12, 0.4]], right: [[-0.14, 0.16]], above: 0.28, below: 0.17, turn: 38, lift: -4, doors: true, frame: 'taupe', tablet: 0.01 } },
+  'SC-H226': { wall: 'satin', color: '#d2d0cb', ceiling: 'sc-h226', floor: 'plain-stone', glass: { plan: 'rect', left: [[0.12, 0.4]], right: [[-0.14, 0.16]], above: 0.28, below: 0.17, turn: 38, lift: -4, doors: true, frame: 'silver', tablet: 0.01 } },
+  'SC-H227': { wall: 'satin', color: '#4a3e35', ceiling: 'sc-h227', floor: 'mg-02', glass: { plan: 'rect', left: [[0.12, 0.4]], right: [[-0.14, 0.16]], above: 0.28, below: 0.17, turn: 38, lift: -4, doors: true, frame: 'umber', tablet: 0.01 } },
+  'GLASS-SQUARE': { wall: 'satin', color: '#d8d9da', ceiling: 'glass-square', floor: 'stone', rail: 'HR-05', glass: { plan: 'rect', left: [[-0.75, 0.75]], right: [[-0.75, 0.75]], above: 0.77, below: 1.12, turn: -18, lift: -15 } },
+  'GLASS-DARK': { wall: 'satin', color: '#d8d9da', ceiling: 'glass-dark', floor: 'stone', rail: 'HR-05', glass: { plan: 'rect', left: [[-0.75, 0.75]], right: [], above: 0.77, below: 1.1, turn: -30, lift: -15 } },
+  'GLASS-WHITE': { wall: 'satin', color: '#d8d9da', ceiling: 'glass-white', floor: 'stone', rail: 'HR-05', glass: { plan: 'facet', left: [[0.02, 0.75]], right: [[0.02, 0.75]], above: 0.8, below: 1.22, turn: -26, lift: -15 } },
+  'GLASS-ROUND': { wall: 'satin', color: '#d8d9da', ceiling: 'glass-round', floor: 'stone', rail: 'HR-05', glass: { plan: 'round', left: [[0.14, 0.75]], right: [[0.14, 0.75]], above: 0.82, below: 1.18, turn: -26, lift: -15 } },
 });
+/** Car size the Blender shells are drawn at, and where the curved and angled glass begins. */
+export const GLASS_REF = Object.freeze({ w: 1.6, d: 1.5, h: 2.4, roundFrom: -0.05, facet: 0.42 });
+export const isGlass = id => !!CABIN_LOOKS[id]?.glass;
+
+/** Inside line of the glass, from the -x side round the front to the +x side: [x, z] in metres. */
+export function glassLine(plan, { w, d }, from = 0, steps = 40) {
+  const x = w / 2, z = -d / 2, sz = d / GLASS_REF.d, out = [[-x, from]];
+  if (plan === 'round') { const zc = GLASS_REF.roundFrom * sz; for (let i = 0; i <= steps; i++) { const a = Math.PI * (1 - i / steps); out.push([x * Math.cos(a), zc - (zc - z) * Math.sin(a)]); } }
+  else if (plan === 'facet') { const cx = GLASS_REF.facet * (w / GLASS_REF.w), cz = GLASS_REF.facet * sz; out.push([-x, z + cz], [-x + cx, z], [x - cx, z], [x, z + cz]); }
+  else out.push([-x, z], [x, z]);
+  out.push([x, from]); return out;
+}
+/** Is this point of the floor or ceiling inside the glass? */
+export function insideGlass(plan, { w, d }, x, z) {
+  const ax = Math.abs(x) / (w / 2), sz = d / GLASS_REF.d;
+  if (ax > 1 || Math.abs(z) > d / 2) return false;
+  if (plan === 'round') { const zc = GLASS_REF.roundFrom * sz; return z >= zc - (zc + d / 2) * Math.sqrt(1 - ax * ax); }
+  if (plan === 'facet') { const k = 1 - GLASS_REF.facet / (GLASS_REF.w / 2); return z >= -d / 2 + GLASS_REF.facet * sz * Math.max(0, (ax - k) / (1 - k)); }
+  return true;
+}
 /** Average wall brightness of each product photograph (linear, geometric mean): the 3D camera exposes for the same. */
-export const PHOTO_LIGHT = Object.freeze({ 'SC-C-A': 0.51, 'SC-C-D': 0.6, 'SC-C05': 0.29, 'SC-C06': 0.25, 'SC-C07': 0.25, 'SC-C08': 0.19, 'SC-C101': 0.3, 'SC-C102': 0.39, 'SC-C103': 0.43, 'SC-C104': 0.51, 'CAR-ELEVATOR': 0.3, 'BED-ELEVATOR': 0.27 });
-/** Curved and full-glass cabins keep their photograph. */
+export const PHOTO_LIGHT = Object.freeze({ 'SC-C-A': 0.51, 'SC-C-D': 0.6, 'SC-C05': 0.29, 'SC-C06': 0.25, 'SC-C07': 0.25, 'SC-C08': 0.19, 'SC-C101': 0.3, 'SC-C102': 0.39, 'SC-C103': 0.43, 'SC-C104': 0.51, 'CAR-ELEVATOR': 0.3, 'BED-ELEVATOR': 0.27, 'SSE-210': 0.42, 'SSE-240': 0.42, 'SC-H206': 0.42, 'SSE-260': 0.42, 'SC-C61': 0.24, 'SC-C71': 0.2, 'SC-C13': 0.3, 'SC-C042': 0.26, 'SC-H224': 0.34, 'SC-H225': 0.38, 'SC-H226': 0.42, 'SC-H227': 0.34, 'GLASS-SQUARE': 0.42, 'GLASS-DARK': 0.38, 'GLASS-WHITE': 0.42, 'GLASS-ROUND': 0.38 });
 export const hasStudio = id => Object.hasOwn(CABIN_LOOKS, id);
 
 /** Length in metres of each rail's modelled end piece; the middle stretches to the cabin. */
@@ -30,7 +67,7 @@ export function resolveLook(config = {}) {
   const cabin = hasStudio(config.cabinStyle) ? config.cabinStyle : 'SC-C-A', look = CABIN_LOOKS[cabin];
   const ceiling = clean(config.ceilingFinish), floor = clean(config.floorFinish);
   return {
-    cabin, wall: look.wall, color: look.color, trim: look.trim || steel,
+    cabin, glass: look.glass || null, wall: look.wall, color: look.color, trim: look.trim || steel,
     ceiling: ceiling ? ceiling.toLowerCase() : look.ceiling,
     floor: floor ? floor.toLowerCase() : look.floor,
     handrail: clean(config.handrailFinish) || look.rail || null,

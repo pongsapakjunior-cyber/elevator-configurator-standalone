@@ -18,9 +18,20 @@ test('door leaves cover the opening when closed and clear it when open', () => {
     for (const x of l) assert.ok(Math.abs(x.x0 + x.travel) - x.w / 2 >= 0.55 - 1e-9);
   }
 });
-test('selected finishes override the collection look; glass cabins keep their photo', () => {
+const GLASS = ['SSE-210', 'SSE-240', 'SC-H206', 'SSE-260', 'GLASS-SQUARE', 'GLASS-DARK', 'GLASS-WHITE', 'GLASS-ROUND', 'SC-H224', 'SC-H225', 'SC-H226', 'SC-H227'];
+const cabins = [...readFileSync(`${root}../index.html`, 'utf8').split('const CABIN_OPTIONS = [')[1].split('];')[0].matchAll(/id: '([^']+)'/g)].map(m => m[1]);
+test('selected finishes override the collection look', () => {
   assert.equal(studio.resolveLook({ cabinStyle: 'SC-C06' }).floor, 'hm-702'); assert.equal(studio.resolveLook({ cabinStyle: 'SC-C06', floorFinish: 'FL-023', ceilingFinish: 'none' }).floor, 'fl-023');
-  for (const id of ['SSE-210', 'SSE-240', 'SC-H206', 'SSE-260', 'GLASS-SQUARE', 'GLASS-DARK', 'GLASS-WHITE', 'GLASS-ROUND']) assert.equal(studio.hasStudio(id), false);
+  assert.equal(studio.resolveLook({ cabinStyle: 'SSE-240', ceilingFinish: 'CD-004' }).ceiling, 'cd-004'); assert.ok(studio.resolveLook({ cabinStyle: 'SSE-240' }).glass);
+});
+test('every cabin on the page is a 3D cabin with its own ceiling, light and exposure', () => {
+  const gains = JSON.parse(readFileSync(`${root}studio/light/index.json`)); assert.equal(cabins.length, 28);
+  for (const id of cabins) {
+    assert.equal(studio.hasStudio(id), true, id); const { ceiling } = studio.CABIN_LOOKS[id]; assert.ok(studio.PHOTO_LIGHT[id] > 0, id); assert.ok(gains[ceiling] > 1, ceiling);
+    for (const f of [`light/${ceiling}.webp`, `parts/${ceiling}.glb`, `photos/${id.toLowerCase()}.webp`]) assert.ok(existsSync(`${root}studio/${f}`), f);
+    assert.equal(studio.isGlass(id), GLASS.includes(id), id); if (studio.isGlass(id)) assert.ok(existsSync(`${root}studio/parts/shell-${id.toLowerCase()}.glb`), id);
+  }
+  for (const f of ['outlook.webp', 'panels/tablet.webp', 'parts/tablet.glb', 'light/sc-h224-art.webp', 'light/sc-h227-art.webp']) assert.ok(existsSync(`${root}studio/${f}`), f);
 });
 test('load check flags an oversized car only', () => {
   assert.equal(studio.loadAreaCheck({ capacity: 450, carW: 1800, carD: 1500 }).ok, false); assert.equal(studio.loadAreaCheck({ capacity: 1000, carW: 1600, carD: 1500 }).ok, true); assert.equal(studio.loadAreaCheck({}), null);

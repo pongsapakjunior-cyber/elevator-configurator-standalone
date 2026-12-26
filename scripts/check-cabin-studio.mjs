@@ -55,9 +55,17 @@ const checks = {
     await page.waitForFunction(() => document.querySelector('.decor-preview')?.classList.contains('no-3d')); await page.waitForFunction(() => { const i = document.querySelector('#decorPreviewImage'); return i.complete && i.naturalWidth > 0; });
     assert.equal(await page.locator('#decorPreviewImage').isVisible(), true); assert.match(await page.locator('.chosen-list').textContent(), /SC-C-A/); assert.deepEqual(errors, []); await close();
   },
-  async 'glass cabins keep their photograph'() {
-    const { page, errors, close } = await open(`${origin}/?c=${encode({ ...quote, cabinStyle: 'SSE-210' })}&panel=0&page=decoration`);
-    await page.waitForFunction(() => document.querySelector('.decor-preview')?.classList.contains('no-3d')); assert.equal(await page.locator('#decorPreviewImage').isVisible(), true); assert.deepEqual(errors, []); await close();
+  async 'a glass cabin opens from the outside, looks out while it rides and ends at the doors'() {
+    const { page, errors, close } = await open(`${origin}/?c=${encode({ ...quote, cabinStyle: 'SSE-240' })}&panel=0&page=decoration`); await settled(page, 'SSE-240'); const original = page.url();
+    const views = page.locator('[data-view]:visible'), pressed = view => page.waitForFunction(view => document.querySelector('[data-view][aria-pressed="true"]')?.dataset.view === view, view);
+    assert.deepEqual(await views.evaluateAll(all => all.map(b => b.dataset.view)), ['corner', 'doors', 'back', 'landing']); await pressed('corner');
+    await page.locator('.studio-ride').tap(); await pressed('back'); await pressed('doors'); await page.waitForFunction(() => !document.querySelector('.studio-ride').disabled);
+    assert.equal(page.url(), original); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); assert.deepEqual(errors, []); await close();
+  },
+  async 'staff can go between ordinary and glass cabins'() {
+    const { page, errors, close } = await open(`${origin}/?c=${encode(quote)}&page=decoration`); await settled(page, 'SC-C-A'); const first = () => page.locator('[data-view]').first().getAttribute('data-view'), room = await first();
+    for (const [id, view] of [['SC-H224', 'corner'], ['SC-C61', room]]) { await page.locator('#cabinStyle').selectOption(id); await settled(page, id); assert.equal(await first(), view, id); assert.equal(await page.locator('.decor-preview').evaluate(e => e.classList.contains('is-3d')), true, id); }
+    assert.deepEqual(errors, []); await close();
   },
   async 'the dashboard embed opens on the photo, without the customer panel'() {
     const { page, errors, close } = await open('about:blank', page => page.route(`${origin}/embed-test`, route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><iframe src="${origin}/?embed=1&page=decoration&parentOrigin=${encodeURIComponent(origin)}&instanceId=t" style="width:1100px;height:800px"></iframe>` })));

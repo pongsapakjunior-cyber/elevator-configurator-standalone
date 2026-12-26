@@ -11,7 +11,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]; PARTS, OUT = ROOT / 'assets/studio/parts', ROOT / 'assets/studio/light'
 N = 128
-EMIT = {'glow': ((1, 1, 1), 4.5), 'goldglow': ((1, .8, .5), 1.6), 'spot': ((1, .95, .88), 12)}
+EMIT = {'glow': ((1, 1, 1), 4.5), 'goldglow': ((1, .8, .5), 1.6), 'spot': ((1, .95, .88), 12), 'artglow': ((.5, .6, 1), .9)}
 V = lambda x, y, z: Vector((x, -z, y))
 
 def principled(name, color, rough=.6, emission=None):
@@ -65,7 +65,7 @@ def cabin(name, samples=128):
     bpy.ops.import_scene.gltf(filepath=str(PARTS / f'{name}.glb'))
     for m in bpy.data.materials:
         k = m.name.split('.')[0]
-        principled(m.name, {'wood': (.3, .13, .06), 'gold': (.7, .5, .2), 'graphite': (.16, .16, .17), 'navy': (.03, .05, .1), 'bronze': (.2, .13, .05), 'marble': (.03, .03, .03), 'mirrordark': (.3, .3, .31)}.get(k, (.6, .6, .6)), emission=EMIT.get(k))
+        principled(m.name, {'wood': (.3, .13, .06), 'gold': (.7, .5, .2), 'graphite': (.16, .16, .17), 'navy': (.03, .05, .1), 'bronze': (.2, .13, .05), 'marble': (.03, .03, .03), 'mirrordark': (.3, .3, .31), 'charcoal': (.05, .05, .055), 'black': (.02, .02, .02), 'champagne': (.55, .48, .36), 'copper': (.55, .26, .12), 'taupe': (.12, .11, .10), 'artglow': (.03, .03, .04)}.get(k, (.6, .6, .6)), emission=EMIT.get(k))
     spots = [o.location.copy() for o in bpy.data.objects if o.name.startswith('spot_')]
     for o in list(bpy.data.objects): o.location.z += h
     for p in spots: spotlight(p.x, h - .004 + p.z, -p.y, 16)
@@ -82,7 +82,7 @@ def lobby(samples=128):
     return bake('lobby', ob, image, samples)
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or sorted(p.stem for p in PARTS.glob('*.glb') if not p.stem.startswith(('hr-', 'cop-', 'hb-', 'trims'))) + ['lobby']
+    names = sys.argv[1:] or sorted(p.stem for p in PARTS.glob('*.glb') if not p.stem.startswith(('hr-', 'cop-', 'hb-', 'trims', 'lift', 'machine-', 'shell-', 'tablet'))) + ['lobby']
     index = OUT / 'index.json'; gains = json.loads(index.read_text()) if index.exists() else {}
     for n in names: gains[n] = lobby() if n == 'lobby' else cabin(n, 700 if n == 'slats' else 128); print('LIGHT', n, gains[n], flush=True)
     index.write_text(json.dumps(dict(sorted(gains.items())), indent=1) + '\n')

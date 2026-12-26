@@ -132,6 +132,11 @@ S6 = [(u, v) for u in (0.075, 0.925) for v in (0.12, 0.5, 0.88)]
 S4 = [(u, v) for u in (0.12, 0.88) for v in (0.16, 0.84)]
 def lens(u0, u1, v, half): return [(X(u0), Z(v))] + [(X(u0 + (u1 - u0) * i / 12), Z(v) + half * math.sin(math.pi * i / 12)) for i in range(1, 12)] + [(X(u1), Z(v))] + [(X(u1 - (u1 - u0) * i / 12), Z(v) - half * math.sin(math.pi * i / 12)) for i in range(1, 12)]
 
+def ring(u, v, r, n=48): return [(X(u) + r * math.cos(2 * math.pi * i / n), Z(v) + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+def ray(i, cz=-.12, n=28):  # one lit slot of the sunburst ceiling
+    a = 2 * math.pi * (i + .5) / n; c, s = math.cos(a), math.sin(a); lo, hi, b = .25, .5 if i % 2 else .56, .0095
+    return [(c * q - s * w * b, cz + s * q + c * w * b) for q, w in ((lo, -1), (hi, -1), (hi, 1), (lo, 1))]
+
 # plate: main surface; holes: lit openings (u0,v0,u1,v1[,corner radius]); bands: raised strips; bars: thin rails across an opening
 CEILINGS = {
     'panel': dict(plate='satin', holes=[(.2, .2, .8, .8, .01)], spots=S4, spot=.036),
@@ -155,6 +160,24 @@ CEILINGS = {
     'cd-016': dict(plate='graphite', holes=[(.015, .02, .455, .98), (.545, .02, .985, .98)], along=[.235, .765], across=[.34, .66], barw=.007, bands=[(.46, .0, .54, 1, 'mirrordark', .02)]),
     'cd-018': dict(plate='marble', holes=[(.015, .03, .37, .97), (.63, .03, .985, .97), (.43, .08, .57, .92)], across=[.5], skip=2, barw=.012, bands=[(.37, 0, .43, 1, 'marble', .016), (.57, 0, .63, 1, 'marble', .016)], lattice=(.43, .08, .57, .92)),
     'cd-019': dict(plate='wood', holes=[(.27, .05, .73, .325, .06), (.27, .3625, .73, .6375, .06), (.27, .675, .73, .95, .06)], slots=[(u, v, .2, .035) for u in (.12, .88) for v in (.19, .5, .81)]),
+    # Glass & observation cabins: the viewer trims these to the shape of the glass.
+    'sse-210': dict(plate='satin', holes=[(.24, .2, .76, .8, .004)], slots=[(u, v, .075, .075) for u in (.1, .9) for v in (.14, .5, .86)]),
+    'sse-240': dict(plate='satin', slots=[(u, v, .2, .2) for u in (.24, .5, .76) for v in (.21, .5, .79)]),
+    'sse-260': dict(plate='satin', polys=[ring(.5, .467, .27)], spots=[(.5 + .33 * math.cos(math.radians(a)), .467 + .352 * math.sin(math.radians(a))) for a in range(22, 382, 45)], spot=.034),
+    'sc-h206': dict(plate='black', holes=[(.07, .02, .27, .98), (.73, .02, .93, .98)]),
+    'glass-square': dict(plate='charcoal', holes=[(a, c, b, d) for a, b in ((.045, .42), (.58, .955)) for c, d in ((.045, .49), (.51, .955))], spots=[(.5, .29), (.5, .71)], spot=.034),
+    'glass-dark': dict(plate='charcoal', holes=[(a, c, b, d) for a, b in ((.19, .255), (.27, .73), (.745, .81)) for c, d in ((.07, .49), (.51, .93))], spots=[(u, v) for u in (.095, .905) for v in (.22, .78)], spot=.034),
+    'glass-white': dict(plate='charcoal', polys=[[(-.61, .55), (-.61, -.25), (-.30, -.56), (.30, -.56), (.61, -.25), (.61, .55)]], grid=[(-.008, .008, -.56, .55), (-.55, .55, -.29, -.274), (-.61, .61, -.008, .008), (-.61, .61, .27, .286)], slots=[(u, .36 + i * .087, .085, .036) for u in (.06, .94) for i in range(6)]),
+    'glass-round': dict(plate='champagne', polys=[ray(i) for i in range(28)], spots=[(.5, .42), (.13, .78), (.87, .78)], spot=.05, rings=[(0, -.12, .115), (0, -.12, .165)]),
+    # Cabins from the website's design pages.
+    'sc-c61': dict(plate='gold', holes=[(.03, .03, .455, .97), (.545, .03, .97, .97)], along=[.2425, .7575], across=[.265, .5, .735], barw=.012, barmat='golddark', bands=[(.465, 0, .535, 1, 'gold', .022)]),
+    'sc-c71': dict(plate='copper', holes=[(.11, a, .89, a + .22) for a in (.09, .39, .69)]),
+    'sc-c13': dict(plate='steel', holes=[(.025, .03, .345, .97), (.655, .03, .975, .97)], across=[.34, .66], barw=.026, barmat='black', bands=[(.352, 0, .648, 1, 'black', .012)], spots=[(.5, v) for v in (.1, .26, .42, .58, .74, .9)], spot=.036),
+    'sc-c042': dict(plate='charcoal', holes=[(a, c, b, d) for a, b in ((.03, .4925), (.5075, .97)) for c, d in ((.03, .325), (.34, .66), (.675, .97))]),
+    'sc-h224': dict(plate='artglow', slots=[(.5, .035, 1.5, .014), (.5, .965, 1.5, .014), (.03, .5, .014, 1.374), (.97, .5, .014, 1.374)]),
+    'sc-h225': dict(plate='taupe', spots=S4, spot=.03),
+    'sc-h226': dict(plate='silver', slots=[(.5, .11, 1.27, .034), (.5, .89, 1.27, .034), (.11, .5, .034, 1.12), (.89, .5, .034, 1.12)]),
+    'sc-h227': dict(plate='artglow'),
     'cd-020': dict(plate='steel', holes=[(.07, .08, .73, .26), (.77, .08, .93, .7), (.24, .3, .73, .7), (.07, .3, .2, .92), (.24, .74, .93, .92)], coffer=.03),
 }
 def prism(outline, y0, y1):
@@ -171,7 +194,7 @@ def ceiling(name):
     s = CEILINGS[name]; parts, lit = [], []; T = 0.03
     plate = box('plate', -RW / 2, RW / 2, 0, T, -RD / 2, RD / 2, s['plate'], 0.0016)
     holes = [outline(h) for h in s.get('holes', [])]; cutters = list(holes) + [lens(a, b, v, k) for a, b, v, k in s.get('lenses', [])]
-    cutters += [[(X(u) + a, Z(v) + b) for a, b in soft(w, d, 0.006)] for u, v, w, d in s.get('slots', [])]
+    cutters += [[(X(u) + a, Z(v) + b) for a, b in soft(w, d, 0.006)] for u, v, w, d in s.get('slots', [])] + s.get('polys', [])
     spots, sr = s.get('spots', []), s.get('spot', 0.042)
     bm = bmesh.new()
     for c in cutters + [[(X(u) + sr * .8 * math.cos(i * math.pi / 16), Z(v) + sr * .8 * math.sin(i * math.pi / 16)) for i in range(32)] for u, v in spots]:
@@ -199,7 +222,7 @@ def ceiling(name):
                 parts.append(finish(bm, 'reveal', s['plate'] if s['plate'] != 'graphite' else 'satin'))
             if depth > T:
                 for x in (X(h[0]), X(h[2])): parts.append(box('reveal', x - .0015, x + .0015, T - .004, depth, Z(h[1]), Z(h[3]), s['plate'], 0))
-    if s.get('lenses') or s.get('slots'):
+    if s.get('lenses') or s.get('slots') or s.get('polys'):
         lit.append(box('glow', X(.01), X(.99), .005, .007, Z(.02), Z(.98), 'glow', 0))
     bw, bm_ = s.get('barw', .009), s.get('barmat', 'steel')
     trip = lambda c: [c - .024, c, c + .024]
@@ -231,6 +254,8 @@ def ceiling(name):
             for sx in (-1, 1): parts.append(sweep('bar', [(cx + sx * w * .28, .008, z), (cx + sx * w * .5, .008, z)], rect(.007, .012), 'steel'))
     for u, v in s.get('vents', []):
         for i in range(5): parts.append(box('vent', X(u) + (i - 2) * .016 - .004, X(u) + (i - 2) * .016 + .004, -.0012, .002, Z(v) - .13, Z(v) + .13, 'black', 0))
+    for x0, x1, z0, z1 in s.get('grid', []): parts.append(box('bar', x0, x1, -.003, .004, z0, z1, 'black', 0))
+    for x, z, r in s.get('rings', []): parts.append(lathe('ring', [(r - .005, .001), (r - .004, -.004), (r + .004, -.004), (r + .005, .001)], 'steel', 56, 'y', (x, 0, z)))
     for u in s.get('seams', []): parts.append(box('seam', X(u) - .002, X(u) + .002, -.0006, .002, -RD / 2, RD / 2, 'black', 0))
     if s.get('fan'):
         for r in (.03, .055, .08, .105): parts.append(lathe('fan', [(r - .005, -.004), (r + .005, -.004), (r + .005, .002), (r - .005, .002), (r - .005, -.004)], 'steel'))
@@ -280,6 +305,7 @@ def rail(name):
 PANELS = {  # size in metres, picture size, buttons (x, y, r, lift), screens (x0, y0, x1, y1), keys
     'cop-01': (1.28, 219, 1400, [(110, 540, 16, .5), (72, 627, 19, .6), (147, 627, 19, .6), (110, 769, 19, .6), (110, 879, 19, .6), (110, 987, 19, .6), (72, 1116, 19, .6), (147, 1116, 19, .6)], [(57, 90, 167, 284)], [(71, 1277, 20), (149, 1277, 20)]),
     'cop-02': (1.28, 178, 1400, [(88, 532, 25, 2.4)] + [(x, y, 23, 2.4) for y in (596, 661, 725, 789, 851, 913, 975, 1036, 1161) for x in (52, 124)] + [(88, 1098, 23, 2.4)], [(27, 126, 149, 343)], [(52, 1222, 21), (124, 1222, 21)]),
+    'tablet': (.30, 520, 900, [], [(28, 28, 492, 872)], []),
     'hb-01': (.34, 220, 1400, [(108, 1010, 71, .5), (108, 1212, 71, .5)], [(24, 129, 194, 361)], [(108, 33, 9), (108, 1359, 9)]),
     'hb-02': (.30, 355, 1400, [(176, 912, 58, 1.6), (176, 1088, 58, 1.6)], [], []),
 }
