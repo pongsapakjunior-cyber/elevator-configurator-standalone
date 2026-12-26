@@ -20,7 +20,7 @@ test('door leaves cover the opening when closed and clear it when open', () => {
 });
 test('selected finishes override the collection look; glass cabins keep their photo', () => {
   assert.equal(studio.resolveLook({ cabinStyle: 'SC-C06' }).floor, 'hm-702'); assert.equal(studio.resolveLook({ cabinStyle: 'SC-C06', floorFinish: 'FL-023', ceilingFinish: 'none' }).floor, 'fl-023');
-  for (const id of ['SSE-210', 'SSE-240', 'SC-H206', 'SSE-260']) assert.equal(studio.hasStudio(id), false);
+  for (const id of ['SSE-210', 'SSE-240', 'SC-H206', 'SSE-260', 'GLASS-SQUARE', 'GLASS-DARK', 'GLASS-WHITE', 'GLASS-ROUND']) assert.equal(studio.hasStudio(id), false);
 });
 test('load check flags an oversized car only', () => {
   assert.equal(studio.loadAreaCheck({ capacity: 450, carW: 1800, carD: 1500 }).ok, false); assert.equal(studio.loadAreaCheck({ capacity: 1000, carW: 1600, carD: 1500 }).ok, true); assert.equal(studio.loadAreaCheck({}), null);

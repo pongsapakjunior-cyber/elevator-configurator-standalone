@@ -57,7 +57,7 @@ The Decoration step opens on a 3D cabin built at the quoted car size; **Photo** 
 
 - `assets/cabin-studio-data.mjs`: cabin looks, door layout, ride timing and link data (no DOM). `RIDE` holds the door times, acceleration and jerk used by both the cabin ride and the model page.
 - `assets/cabin-studio.mjs`, `cabin-studio-parts.mjs`, `cabin-studio-ui.mjs`, `cabin-studio.css`: the viewer, the Blender parts and the list of chosen finishes.
-- Curved and full-glass cabins (`SSE-210`, `SSE-240`, `SC-H206`, `SSE-260`) have no 3D cabin and show their photograph. The photograph is also the fallback when the 3D cabin cannot start. Inside the dashboard the photograph opens first.
+- Curved and full-glass cabins (`SSE-210`, `SSE-240`, `SC-H206`, `SSE-260` and the four `GLASS-…` cabins) have no 3D cabin and show their picture. The `GLASS-…` pictures are Blender models that follow the brochure's "Glass & Observation" page by eye; the names are placeholders until the factory codes are known. Rebuild them with `python scripts/blender/render_glass_cabins.py`. The photograph is also the fallback when the 3D cabin cannot start. Inside the dashboard the photograph opens first.
 
 Ceilings, handrails, operating panels, door frames, sills and trims are modelled in Blender by script. They follow the catalogue pictures by eye and are not manufacturing data. To change one, edit the script and rebuild:
 
