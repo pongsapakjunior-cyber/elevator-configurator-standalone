@@ -1,8 +1,11 @@
 // Painted surfaces shared by the 3D cabin and the Step 1 model. Canvas drawing only, no Three.js.
+import { FLOORS, WALLS, paintFloor, paintWall } from './cabin-studio-walls.mjs';
+
 const PX = 420; // painted wall resolution, pixels per metre
 
 /** Paints one wall face: colour, roughness (g) with metalness (b), and height for the joints. Units are metres. */
 export function wallCanvas(style, color, trim, W, H, part) {
+  if (WALLS[style]) return paintWall(style, color, W, H, part);
   const make = () => Object.assign(document.createElement('canvas'), { width: Math.max(8, Math.round(W * PX)), height: Math.max(8, Math.round(H * PX)) });
   const colour = make(), surface = make(), relief = make(), c = colour.getContext('2d'), s = surface.getContext('2d'), z = relief.getContext('2d');
   for (const k of [c, s, z]) k.scale(colour.width / W, colour.height / H);
@@ -102,6 +105,7 @@ export function wallCanvas(style, color, trim, W, H, part) {
 
 /** Floors that belong to a collection photo but have no catalogue code. */
 export function paintedFloor(name, W, D) {
+  if (FLOORS[name]) return paintFloor(name, W, D);
   const size = 1024, canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }), c = canvas.getContext('2d');
   const speckle = (n, tones) => { for (let i = 0; i < n; i++) { c.fillStyle = tones[i % tones.length]; const r = 1 + Math.random() * 3; c.fillRect(Math.random() * size, Math.random() * size, r, r); } };
   if (name === 'granite-frame') {

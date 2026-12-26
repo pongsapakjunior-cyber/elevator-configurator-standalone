@@ -57,7 +57,9 @@ test('all cabin choices have local images and preserve selections in full and co
   const expected = ['SC-C-A', 'SC-C-D', 'SC-C05', 'SC-C06', 'SC-C07', 'SC-C08', 'SC-C101', 'SC-C102', 'SC-C103', 'SC-C104',
     'CAR-ELEVATOR', 'BED-ELEVATOR', 'SSE-210', 'SSE-240', 'SC-H206', 'SSE-260',
     'GLASS-SQUARE', 'GLASS-DARK', 'GLASS-WHITE', 'GLASS-ROUND',
-    'SC-C61', 'SC-C71', 'SC-C13', 'SC-C042', 'SC-H224', 'SC-H225', 'SC-H226', 'SC-H227'];
+    'SC-C61', 'SC-C71', 'SC-C13', 'SC-C042', 'SC-H224', 'SC-H225', 'SC-H226', 'SC-H227',
+    'SC-C001', 'SC-C002', 'SC-C003', 'SC-C004', 'SC-C015', 'SC-C037', 'SC-C12', 'SC-C51', 'SC-C52', 'SC-C54', 'SC-C55', 'SC-C56', 'SC-C58', 'SC-C59', 'SC-C72', 'SC-C73',
+    'SC-C74', 'SC-C75', 'SC-C76', 'SC-C77', 'SC-C78', 'SC-C79', 'SC-C80', 'SC-H209', 'SC-H212', 'SC-H214', 'SC-H215', 'SC-H216', 'SC-H217', 'SC-H218', 'SC-H219'];
   assert.deepEqual(entries.map(entry => entry[1]), expected);
   const current = codecs(source);
   for (const [, cabinStyle, file] of entries) {

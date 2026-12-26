@@ -4,6 +4,7 @@ import { HANDRAILS, resolveLook } from './cabin-studio-data.mjs';
 import { createParts, panelSurfaces, surfaces } from './cabin-studio-parts.mjs';
 import { createLiftParts } from './lift-parts.mjs';
 import { paintedFloor, softShadow, wallCanvas } from './cabin-studio-paint.mjs';
+import { WALLS, loadStones, stonesFor, stonesReady } from './cabin-studio-walls.mjs';
 
 const BASE = new URL('./studio/', import.meta.url).href;
 const DETAILED_FLOORS = 12; // taller towers keep simple hall buttons, which are a pixel wide there
@@ -131,8 +132,14 @@ export function createModelRealism(THREE, GLTFLoader, stage, { onChange } = {}) 
   function paint(look, w, d, h) {
     const key = [look.wall, look.color, look.trim, look.floor, w, d, h].join('|'); if (painted.key === key) return painted;
     painted.own?.forEach(o => o.dispose()); const own = [], keep = o => { own.push(o); return o; };
-    const wall = (W, part) => { const art = wallCanvas(look.wall, look.color, look.trim, W, h, part), surface = keep(plain(art.surface)); return keep(indoors(new THREE.MeshPhysicalMaterial({ map: keep(texture(art.colour)), roughnessMap: surface, metalnessMap: surface, bumpMap: keep(plain(art.relief)), bumpScale: 1.2, roughness: 1, metalness: 1 }))); };
-    return painted = { key, own, back: wall(w, 'back'), side: wall(d, 'side'), floor: keep(indoors(new THREE.MeshPhysicalMaterial({ roughness: 0.22, metalness: look.floor === 'checker' ? 0.8 : 0, clearcoat: 0.4, clearcoatRoughness: 0.1 }))), keep };
+    const stones = stonesFor(look.wall, look.floor), late = !stonesReady(stones), redraw = [], swap = (map, source) => { map.image = source; map.needsUpdate = true; };
+    const wall = (W, part) => {
+      const draw = () => wallCanvas(look.wall, look.color, look.trim, W, h, part), art = draw(), map = keep(texture(art.colour)), surface = keep(plain(art.surface)), relief = keep(plain(art.relief));
+      if (late) redraw.push(() => { const next = draw(); swap(map, next.colour); swap(surface, next.surface); swap(relief, next.relief); });
+      return keep(indoors(new THREE.MeshPhysicalMaterial({ map, roughnessMap: surface, metalnessMap: surface, bumpMap: relief, bumpScale: 1.2, roughness: 1, metalness: 1 })));
+    };
+    if (late) loadStones(stones).then(() => { if (painted.key !== key) return; for (const again of redraw) again(); onChange?.(); }).catch(() => {}); // average colours until the stone pictures are here
+    return painted = { key, own, redraw, late, swap, back: wall(w, 'back'), side: wall(d, WALLS[look.wall] ? 'right' : 'side'), floor: keep(indoors(new THREE.MeshPhysicalMaterial({ roughness: 0.22, metalness: look.floor === 'checker' ? 0.8 : 0, clearcoat: 0.4, clearcoatRoughness: 0.1 }))), keep };
   }
 
   function dress(model, params) {
@@ -164,11 +171,11 @@ export function createModelRealism(THREE, GLTFLoader, stage, { onChange } = {}) 
     hide(/^(cab_wall_joint_|cab_ceiling_|cab_downlight_|cab_mirror|cab_brand_plate|cop_|car_operating_panel|cab_handrail|cab_floor_inlay|cab_skirting_)/);
     drop(new Set(['side_skirting_shadow', 'side_ceiling_reveal', 'satin_panel_edge', 'cabin_lower_vent', 'rear_panel_reveal', 'rear_skirting_shadow', 'floor_perimeter_reveal', 'cop_button_bezel', 'cop_auxiliary_bezel']));
     if (!through) add(cab, 'cab_wall_finish_back', quad(cw, CH), art.back, 0, CH / 2, -cd / 2 + 0.002);
-    add(cab, 'cab_wall_finish_left', quad(cd, CH), art.side, -cw / 2 + 0.002, CH / 2, 0, 0, Math.PI / 2);
+    const flank = add(cab, 'cab_wall_finish_left', quad(cd, CH), art.side, -cw / 2 + 0.002, CH / 2, 0, 0, Math.PI / 2); if (WALLS[look.wall]) flank.scale.x = -1; // drawn from the rear corner to the door
     const floor = add(cab, 'cab_floor_covering', quad(cw, cd), art.floor, 0, 0.0245, 0, -Math.PI / 2);
     const covering = map => { if (floor.material.map !== map) { floor.material.map = map; floor.material.needsUpdate = true; onChange?.(); } };
     if (/^(fl|hm|mg)-/.test(look.floor)) picture(`floors/${look.floor}.webp`).then(source => { if (!alive() || art.floor.map) return; let map = source; if (look.floor.startsWith('mg-')) { map = art.keep(source.clone()); map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping; map.repeat.set(cw / 0.6, cd / 0.39); map.needsUpdate = true; } covering(map); }).catch(() => {});
-    else if (!art.floor.map) covering(art.keep(texture(paintedFloor(look.floor, cw, cd))));
+    else if (!art.floor.map) { const map = art.keep(texture(paintedFloor(look.floor, cw, cd))); if (art.late) art.redraw.push(() => art.swap(map, paintedFloor(look.floor, cw, cd))); covering(map); }
 
     // Landings: the chosen door picture across the leaves, a live position display and a real call button.
     model.traverse(o => { if (/^position_indicator_lamp_/.test(o.name)) o.material = sign; if (/^detail_(rear_)?hoistway_door_/.test(o.name)) o.visible = false; });
@@ -200,7 +207,7 @@ export function createModelRealism(THREE, GLTFLoader, stage, { onChange } = {}) 
       parts.load(look.ceiling).then(file => { if (alive()) { const top = parts.ceiling(file, { w: cw, d: cd }, lamps); top.name = 'cab_ceiling_finish'; top.position.y = CH; cab.add(top); } }),
       look.handrail && parts.load(code(look.handrail)).then(file => {
         if (!alive()) return; const end = HANDRAILS[look.handrail], hang = (name, length, x, z, turn) => { const r = parts.rail(file, length, end, lamps); r.name = name; r.position.set(x, 0.9, z); r.rotation.y = turn; cab.add(r); };
-        if (!through) hang('cab_handrail_back', cw - 0.24, 0, -cd / 2 + 0.002, 0); hang('cab_handrail_left', cd - 0.4, -cw / 2 + 0.002, 0, Math.PI / 2);
+        if (!through && look.railOn !== 'sides') hang('cab_handrail_back', cw - 0.24, 0, -cd / 2 + 0.002, 0); if (look.railOn !== 'rear' || through) hang('cab_handrail_left', cd - 0.4, -cw / 2 + 0.002, 0, Math.PI / 2);
       }),
       Promise.all([parts.load(code(look.cop || 'COP-01')), picture(`panels/${code(look.cop || 'COP-01')}.webp`)]).then(([file, map]) => {
         if (!alive()) return; const side = (cw - dw) / 2, width = 1.28 * map.image.width / map.image.height, onReturn = side > width + 0.05, panel = parts.copy(file, 'panel', panelSkin(look.cop || 'COP-01', map, indoors)); panel.name = 'cab_panel';

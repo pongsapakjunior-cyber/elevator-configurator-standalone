@@ -80,11 +80,16 @@ export function woodCanvas(tones) {
 }
 
 /** Materials for the modelled parts, by the names Blender gave them. `wrap` finishes each one for its room. */
-export function surfaces(THREE, { wrap, keep, tiled, art }) {
+export function surfaces(THREE, { wrap, keep, tiled, art, stone }) {
   const made = {}, M = (color, metalness, roughness, extra = {}) => wrap(new THREE.MeshPhysicalMaterial({ color, metalness, roughness, ...extra }));
   const lit = (color, k) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.set(color).multiplyScalar(k); return keep(m); };
   const wood = tones => tiled(woodCanvas(tones));
+  const halo = () => { // light fading over a plate from a hidden lamp
+    const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 4 }), c = canvas.getContext('2d'), g = c.createLinearGradient(0, 0, 64, 0); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,244,226,${0.95 * (1 - i / 8) ** 2.2})`);
+    c.fillStyle = g; c.fillRect(0, 0, 64, 4); return keep(new THREE.MeshBasicMaterial({ map: tiled(canvas), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  };
   const recipes = {
+    halo, putty: () => M('#cdc4b8', 0, 0.5), ebony: () => M('#ffffff', 0, 0.4, { map: wood(['#3b2a21', '#241812', '#54402f']) }), azurite: () => M('#ffffff', 0, 0.12, stone ? { map: stone('azurite') } : { color: '#2a2c30' }),
     satin: () => M('#cfcfce', 1, 0.38), steel: () => M('#d9dad9', 1, 0.2), satinbar: () => M('#ecebe8', 1, 0.36, { envMapIntensity: 1.5 }), chrome: () => M('#ececec', 1, 0.07), alu: () => M('#b4b6b8', 1, 0.4),
     white: () => M('#e9e7e2', 0, 0.5), reflector: () => M('#ffffff', 1, 0.16, { side: THREE.DoubleSide }), black: () => M('#0b0b0d', 0, 0.55, { side: THREE.DoubleSide }), graphite: () => M('#55565b', 1, 0.36), mirrordark: () => M('#8b8b92', 1, 0.1),
     gold: () => M('#e2c27e', 1, 0.26), golddark: () => M('#a07c42', 1, 0.3), navy: () => M('#26395e', 0.7, 0.32), bronze: () => M('#7d5a25', 1, 0.36), marble: () => M('#2b2826', 0.3, 0.12), brass: () => M('#e4ba68', 1, 0.18), rubber: () => M('#131415', 0, 0.62),
@@ -94,7 +99,7 @@ export function surfaces(THREE, { wrap, keep, tiled, art }) {
     artglow: () => M('#050507', 0, 0.07, { emissive: '#ffffff', emissiveMap: art, emissiveIntensity: 1.5, side: THREE.DoubleSide }), // a printed, back-lit ceiling
     charcoal: () => M('#2c2d30', 0.6, 0.42), champagne: () => M('#cdb894', 0.75, 0.4), warm: () => M('#b59a6c', 0.8, 0.38), dark: () => M('#454547', 0.6, 0.36), goldmirror: () => M('#e3b45c', 1, 0.12),
     glass: () => M('#0b1211', 0, 0.02, { opacity: 0.07, envMapIntensity: 0.6 }), smoke: () => M('#0a0908', 0, 0.03, { opacity: 0.8, envMapIntensity: 0.4 }), line: () => lit('#fffaf0', 2.4),
-    glow: () => lit('#fffdf8', 1.9), goldglow: () => lit('#eccb8c', 0.7), spot: () => lit('#fff3e0', 5), cut: () => M('#777777', 1, 0.4),
+    glow: () => lit('#fffdf8', 1.9), goldglow: () => lit('#eccb8c', 0.7), spot: () => lit('#fff3e0', 5), lens: () => lit('#fff8ec', 3.2), cut: () => M('#777777', 1, 0.4),
   };
   return name => (made[name] ||= (recipes[name] || recipes.satin)());
 }

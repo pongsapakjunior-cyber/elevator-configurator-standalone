@@ -25,7 +25,7 @@ test('selected finishes override the collection look', () => {
   assert.equal(studio.resolveLook({ cabinStyle: 'SSE-240', ceilingFinish: 'CD-004' }).ceiling, 'cd-004'); assert.ok(studio.resolveLook({ cabinStyle: 'SSE-240' }).glass);
 });
 test('every cabin on the page is a 3D cabin with its own ceiling, light and exposure', () => {
-  const gains = JSON.parse(readFileSync(`${root}studio/light/index.json`)); assert.equal(cabins.length, 28);
+  const gains = JSON.parse(readFileSync(`${root}studio/light/index.json`)); assert.equal(cabins.length, 59);
   for (const id of cabins) {
     assert.equal(studio.hasStudio(id), true, id); const { ceiling } = studio.CABIN_LOOKS[id]; assert.ok(studio.PHOTO_LIGHT[id] > 0, id); assert.ok(gains[ceiling] > 1, ceiling);
     for (const f of [`light/${ceiling}.webp`, `parts/${ceiling}.glb`, `photos/${id.toLowerCase()}.webp`]) assert.ok(existsSync(`${root}studio/${f}`), f);
@@ -46,4 +46,9 @@ test('every catalogue finish has its 3D part, texture, light and photo', () => {
   for (const f of [...readdirSync(`${root}finishes/cop`), ...readdirSync(`${root}finishes/hall-buttons`)].filter(f => /^(cop|hb)-\d+\.png$/.test(f))) { const n = f.slice(0, -4); has(`panels/${n}`); part(n); }
   for (const l of Object.values(studio.CABIN_LOOKS)) { if (/^(fl|hm|mg)-/.test(l.floor)) has(`floors/${l.floor}`); has(`light/${l.ceiling}`); part(l.ceiling); assert.ok(gains[l.ceiling] > 1, l.ceiling); }
   part('trims'); has('light/lobby'); assert.ok(gains.lobby > 1);
+});
+test('wall panels name a stone or a finish, never a word that means both', async () => {
+  const { STONES, WALLS, FINISHES } = { ...await import('../assets/cabin-designs.mjs'), ...await import('../assets/cabin-studio-walls.mjs') };
+  for (const name of Object.keys(FINISHES)) assert.equal(name in STONES, false, name);
+  for (const [id, wall] of Object.entries(WALLS)) for (const part of ['back', 'side', 'right']) for (const [, finish] of wall[part]?.cols || []) assert.ok(!finish || finish in STONES || finish in FINISHES, `${id} ${part} ${finish}`);
 });

@@ -44,6 +44,7 @@ def solidify(ob):
         n = p.normal
         for li in p.loop_indices:
             co = mesh.vertices[mesh.loops[li].vertex_index].co; x, y, z = co.x, co.z, -co.y
+            if mode == 'keep': break
             if mode != 'world': w, h = mode; layer.data[li].uv = (x / w + 0.5, y / h + 0.5)
             elif abs(n.z) > 0.6: layer.data[li].uv = (x, z)
             elif abs(n.x) > 0.6: layer.data[li].uv = (z, y)
@@ -133,6 +134,31 @@ S4 = [(u, v) for u in (0.12, 0.88) for v in (0.16, 0.84)]
 def lens(u0, u1, v, half): return [(X(u0), Z(v))] + [(X(u0 + (u1 - u0) * i / 12), Z(v) + half * math.sin(math.pi * i / 12)) for i in range(1, 12)] + [(X(u1), Z(v))] + [(X(u1 - (u1 - u0) * i / 12), Z(v) - half * math.sin(math.pi * i / 12)) for i in range(1, 12)]
 
 def ring(u, v, r, n=48): return [(X(u) + r * math.cos(2 * math.pi * i / n), Z(v) + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+def meander(u0, v0, u1, v1, n, k):
+    """Greek key running round a rectangle: n turns along each side, k metres deep."""
+    x0, x1, z0, z1 = X(u0), X(u1), Z(v0), Z(v1); out = []
+    for (ax, az), (bx, bz) in (((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x1, z1), (x0, z1)), ((x0, z1), (x0, z0))):
+        L = math.hypot(bx - ax, bz - az); dx, dz = (bx - ax) / L, (bz - az) / L; p = (L - 2 * k) / n
+        for i in range(n): out.append([(ax + dx * (k + (i + a) * p) - dz * b * k, az + dz * (k + (i + a) * p) + dx * b * k) for a, b in ((0, 0), (0, 1), (.78, 1), (.78, .36), (.36, .36), (.36, .68))])
+        out.append([(ax, az), (bx, bz)])
+    return out
+def apart(points, inside):
+    """Cut a line where it would cross a lit opening."""
+    out, run = [], []
+    for q in points:
+        if inside(*q): out.append(run); run = []
+        else: run.append(q)
+    return [r for r in out + [run] if len(r) > 1]
+def dense(a, b, n=60): return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+in_box = lambda u0, v0, u1, v1: lambda x, z: X(u0) - .006 < x < X(u1) + .006 and Z(v0) - .006 < z < Z(v1) + .006
+DIAMOND = [(0, -.32), (.33, -.02), (0, .28), (-.33, -.02)]; in_diamond = lambda x, z: abs(x) / .345 + abs(z + .02) / .315 < 1
+def streams():  # the ribbons of SC-C001, carried over the ceiling
+    out = []
+    for i in range(9):
+        x0 = -.40 + i * .1; line = [(max(-.42, min(.42, x0 + (.03 + .035 * ((i * 7) % 5) / 4) * math.sin(t * (.11 + .02 * (i % 3)) + i * 1.7))), Z(t / 60)) for t in range(61)]
+        out += [(r, .011 if i % 3 else .004) for r in apart(line, in_box(.265, .28, .735, .66))]
+    return out
+def lit_frame(u0, v0, u1, v1, w, e=.0004): return [(u0, v0, u1, v0 + w / RD), (u0, v1 - w / RD, u1, v1), (u0, v0 + w / RD + e, u0 + w / RW, v1 - w / RD - e), (u1 - w / RW, v0 + w / RD + e, u1, v1 - w / RD - e)]  # openings that touch exactly leave Blender without a plate
 def ray(i, cz=-.12, n=28):  # one lit slot of the sunburst ceiling
     a = 2 * math.pi * (i + .5) / n; c, s = math.cos(a), math.sin(a); lo, hi, b = .25, .5 if i % 2 else .56, .0095
     return [(c * q - s * w * b, cz + s * q + c * w * b) for q, w in ((lo, -1), (hi, -1), (hi, 1), (lo, 1))]
@@ -178,8 +204,43 @@ CEILINGS = {
     'sc-h225': dict(plate='taupe', spots=S4, spot=.03),
     'sc-h226': dict(plate='silver', slots=[(.5, .11, 1.27, .034), (.5, .89, 1.27, .034), (.11, .5, .034, 1.12), (.89, .5, .034, 1.12)]),
     'sc-h227': dict(plate='artglow'),
+    # The rest of the SC-C collection and the SC-H home lifts.
+    # strokes: thin bars (points, width, material[, height]); frames and panels hang below the plate; halo: light washing over the plate; cove: raised centre lit from its edge
+    'sc-c001': dict(plate='graphite', through=True, bands=[(.23, 0, .77, 1, 'mirrordark', .002)], holes=[(.265, .28, .735, .66)], spots=S6, strokes=[(p, w, 'white', -.0036) for p, w in streams()]),
+    'sc-c002': dict(plate='graphite', through=True, bands=[(.24, 0, .76, 1, 'mirrordark', .002)], polys=[DIAMOND], spots=S6, strokes=[([(s * x, -.75), (s * x, .75)], .0035, 'white', -.0036) for x in (.255, .30, .37) for s in (-1, 1)]),
+    'sc-c003': dict(plate='graphite', through=True, bands=[(.23, 0, .77, 1, 'mirrordark', .002)], polys=[DIAMOND], spots=S6, strokes=[(r, .015, 'white', -.0036) for i in range(16) for r in apart(dense((-.4 + i * .0533, -.75), (-.4 + i * .0533, .75)), in_diamond)]),
+    'sc-c004': dict(plate='satin', through=True, bands=[(.22, 0, .78, 1, 'mirrordark', .002)], holes=[(.27, .27, .73, .67)], spots=S6, strokes=[(r, w, 'white', -.0036) for cx, cz, q, w in ((0, -.48, .30, .004), (0, -.48, .22, .02), (0, .52, .30, .004), (0, .52, .2, .012), (-.1, .5, .38, .003)) for r in apart([(cx + q * math.cos(math.radians(a)), cz + q * math.sin(math.radians(a))) for a in range(-160, 170, 6)], lambda x, z: abs(x) > .44 or abs(z) > .745 or in_box(.27, .27, .73, .67)(x, z))]),
+    'sc-c015': dict(plate='copper', frames=[(.17, .12, .83, .88, .055, .055, 'gold')], panels=[(.2, .15, .8, .85, -.012, -.002, 'goldmirror')], bulbs=[(.245, .2, .755, .8, 7, 6, .03, -.012)], spots=[(.085, .5), (.915, .5)], spot=.05),
+    'sc-c037': dict(plate='graphite', holes=[(a, .07, a + .052, .93) for a in (.05, .125, .2, .748, .823, .898)], bands=[(.33, 0, .67, 1, 'mirrordark', .01)], strokes=[([(-.27, -.72 + i * .036), (.27, -.72 + i * .036)], .012, 'charcoal', -.013) for i in range(41)], spots=[(.5, .2), (.5, .5), (.5, .8)], spot=.05),
+    'sc-c12': dict(plate='graphite', holes=[(.2, .05, .8, .95)], vault=.1, triple_along=[.5], triple_across=[.27, .73], spots=S6),
+    'sc-c51': dict(plate='satin', holes=[(.08, .05, .452, .95), (.548, .05, .92, .95)], across=[.35, .65], barw=.01, bands=[(.466, 0, .534, 1, 'steel', .02)], strokes=[([(-.105, z), (.105, z)], .03, 'steel', -.012) for z in (-.45, -.15, .15, .45)]),
+    'sc-c52': dict(plate='graphite', holes=[(.12, .09, .88, .91)], coffer=.012, strokes=[(p, .012, 'graphite', .012) for p in meander(.155, .13, .845, .87, 9, .055)] + [([(0, -.6), (0, .6)], .006, 'graphite', .014), ([(-.6, 0), (.6, 0)], .006, 'graphite', .014)], plaques=[([(0, -.17), (.18, 0), (0, .17), (-.18, 0)], 'charcoal', .002, .012)]),
+    'sc-c54': dict(plate='charcoal', holes=[(a, c, a + .27, c + .27) for a in (.06, .365, .67) for c in (.06, .365, .67)], across=[c + .27 * i / 7 for c in (.06, .365, .67) for i in range(1, 7)], barw=.016, barmat='white'),
+    'sc-c55': dict(plate='graphite', holes=[(a, c, a + .25, c + .265) for a in (.045, .705) for c in (.06, .3675, .675)], bands=[(.34, 0, .66, 1, 'mirrordark', .01)], frames=[(.38, .2, .62, .8, .012, .018, 'steel')], strokes=[([(-.165, -.42 + i * .042), (.165, -.42 + i * .042)], .016, 'steel', -.013) for i in range(21)], spots=[(.5, .1), (.5, .5), (.5, .9)]),
+    'sc-c56': dict(plate='satin', spots=S4 + [(.5, .5)], spot=.05, along_seams=[.3, .7], vents=[(.06, .3), (.06, .7), (.94, .3), (.94, .7)]),
+    'sc-c58': dict(plate='satin', holes=[(.19, .1, .81, .37, .008), (.19, .63, .81, .9, .008)], coffer=.02, spots=S6),
+    'sc-c59': dict(plate='graphite', holes=lit_frame(.05, .05, .95, .95, .1) + [(.27, .25, .73, .75)], strokes=[(p, .012, 'graphite', .008) for p in ([(-.37, -.19), (.37, -.19)], [(-.37, .19), (.37, .19)], [(-.18, -.375), (-.18, .375)], [(.18, -.375), (.18, .375)], [(-.09, -.19), (-.09, .19)], [(.09, -.19), (.09, .19)], [(-.18, 0), (.18, 0)])], spots=[(.205, .2), (.795, .2), (.205, .8), (.795, .8)], spot=.03),
+    'sc-c72': dict(plate='gold', holes=[(.21, .07, .79, .93)], coffer=.015, dots=[(u, .06 + i * .04, .0085) for u in (.145, .17, .83, .855) for i in range(23)], spots=S6),
+    'sc-c73': dict(plate='white', holes=[(.07, .06, .37, .94)] + [(a, c, a + .035, d) for a, c, d in ((.47, .06, .62), (.55, .06, .94), (.63, .3, .94), (.71, .06, .74), (.79, .2, .94), (.87, .06, .5))]),
+    'sc-c74': dict(plate='silver', holes=[(.244, .0, .254, 1), (.746, .0, .756, 1)], spots=[(.5, .5)], spot=.03),
+    'sc-c75': dict(plate='satin', holes=[(.23, .06, .77, .94)], bands=[(.045, .06, .18, .94, 'black', .002), (.82, .06, .955, .94, 'black', .002)], strokes=[([(s * .72, -.63 + i * .03), (s * .52, -.63 + i * .03)], .009, 'graphite', -.006) for s in (-1, 1) for i in range(43)]),
+    'sc-c76': dict(plate='satin', holes=[(.1, .06, .33, .94), (.67, .06, .9, .94)], bands=[(.39, 0, .61, 1, 'mirrordark', .008)], spots=[(.5, .18), (.5, .5), (.5, .82)], spot=.046),
+    'sc-c77': dict(plate='black', holes=[(.05, .46, .6, .95), (.63, .24, .95, .95), (.05, .05, .42, .42), (.45, .24, .6, .42), (.45, .05, .95, .2)]),
+    'sc-c78': dict(plate='black', holes=[(.025, .025, .975, .975)], panels=[(.13, .13, .87, .87, -.05, -.02, 'ink')], squares=[(u, v, .055) for u in (.24, .76) for v in (.24, .76)], squarey=-.05),
+    'sc-c79': dict(plate='taupe', through=True, panels=[(.13, .11, .87, .89, -.045, -.03, 'taupe')], rim=(.15, .13, .85, .87, -.028), halo=[(.13, .11, .87, .89, .12, -.0008)], spots=[(u, v) for u in (.3, .7) for v in (.3, .7)], spotdrop=.045, spot=.036),
+    'sc-c80': dict(plate='umber', holes=[(.1, .06, .9, .94)]),
+    'sc-h209': dict(plate='mirrordark', holes=[(.24, .22, .76, .8)], spots=[(.5, .1), (.5, .91), (.1, .5), (.9, .5)], spot=.046),
+    'sc-h212': dict(plate='copper', holes=[(.24, .1, .76, .9)], across=[.5], barmat='copper', spots=S4),
+    'sc-h214': dict(plate='ink', holes=lit_frame(.055, .055, .945, .945, .008), spots=[(.5, .5)], spot=.046),
+    'sc-h215': dict(plate='white', frames=[(0, 0, 1, 1, .022, .006, 'black')], spots=[(.5, .5)], spot=.046),
+    'sc-h216': dict(plate='white', cove=(.2, .16, .8, .84, .075), spots=[(.1, .5), (.9, .5)], spot=.046),
+    'sc-h217': dict(plate='putty', bands=[(.645, .0, .675, 1, 'black', .002)], strokes=[([(.256, a), (.256, b)], .026, 'glow', -.0045) for a, b in ((-.62, -.24), (-.1, .06), (.2, .58))], spots=[(.25, .5)], spot=.04),
+    'sc-h218': dict(plate='putty', holes=[(.285, 0, .297, 1), (.703, 0, .715, 1)], bands=[(.305, 0, .695, 1, 'azurite', .004)], strokes=[([(-.8, -.16), (.8, -.16)], .012, 'steel', -.008)], spots=[(.5, .62)], spot=.046),
+    'sc-h219': dict(plate='putty', holes=[(.004, 0, .016, 1), (.984, 0, .996, 1), (.29, .08, .312, .92)], halo=[(.0165, -.1, .9835, 1.1, -.16, -.0008)], spots=[(.7, .5)], spot=.046),
     'cd-020': dict(plate='steel', holes=[(.07, .08, .73, .26), (.77, .08, .93, .7), (.24, .3, .73, .7), (.07, .3, .2, .92), (.24, .74, .93, .92)], coffer=.03),
 }
+for n in CEILINGS:
+    if n.startswith(('sc-c0', 'sc-c1', 'sc-c5', 'sc-c7', 'sc-c8', 'sc-h2')) and n not in ('sc-c06', 'sc-c07', 'sc-c102', 'sc-c103', 'sc-c104', 'sc-c13', 'sc-c042', 'sc-c71', 'sc-h206', 'sc-h224', 'sc-h225', 'sc-h226', 'sc-h227'): CEILINGS[n]['lens'] = True
 def prism(outline, y0, y1):
     bm = bmesh.new(); a = [bm.verts.new(V(x, y0, z)) for x, z in outline]; b = [bm.verts.new(V(x, y1, z)) for x, z in outline]; n = len(outline)
     bm.faces.new(a); bm.faces.new(b[::-1])
@@ -190,11 +251,51 @@ def outline(h):
     u0, v0, u1, v1 = h[:4]; r = h[4] if len(h) > 4 else 0; w, d = (u1 - u0) * RW, (v1 - v0) * RD; cx, cz = X((u0 + u1) / 2), Z((v0 + v1) / 2)
     return [(cx + a, cz + b) for a, b in (soft(w, d, r, 6) if r else rect(w, d))]
 
+def wash(u0, v0, u1, v1, reach, y):
+    """Soft light on the plate around an edge (reach < 0: inside it); u runs from the edge outwards."""
+    x0, x1, z0, z1 = X(u0), X(u1), Z(v0), Z(v1); r = reach; inner = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]; outer = [(x0 - r, z0 - r), (x1 + r, z0 - r), (x1 + r, z1 + r), (x0 - r, z1 + r)]
+    inner, outer = ([(max(-RW / 2, min(RW / 2, x)), max(-RD / 2, min(RD / 2, z))) for x, z in q] for q in (inner, outer)); bm = bmesh.new(); layer = bm.loops.layers.uv.new('UVMap')
+    for i in range(4):
+        j = (i + 1) % 4; f = bm.faces.new([bm.verts.new(V(x, y, z)) for x, z in (inner[i], inner[j], outer[j], outer[i])])
+        for l, u in zip(f.loops, (0, 0, 1, 1)): l[layer].uv = (u, .5)
+    return finish(bm, 'halo', 'halo', uv='keep')
+
+def hangings(s, cut, lit):
+    """Everything a ceiling carries below or above its plate besides the lit openings."""
+    out = []; level = T_PLATE + s.get('coffer', 0) - .02
+    for st in s.get('strokes', []):
+        path, w, mat = st[:3]; y = st[3] if len(st) > 3 else level; bar = sweep('stroke', [(x, y, z) for x, z in path], rect(w, .004), mat); (lit if mat == 'glow' else out).append(bar)
+    for u0, v0, u1, v1, w, d, mat in s.get('frames', []):
+        for a, b, c, e in ((X(u0), X(u1), Z(v0), Z(v0) + w), (X(u0), X(u1), Z(v1) - w, Z(v1)), (X(u0), X(u0) + w, Z(v0) + w, Z(v1) - w), (X(u1) - w, X(u1), Z(v0) + w, Z(v1) - w)): out.append(box('frame', a, b, -d, .002, c, e, mat, min(.003, d / 3), segments=3))
+    for u0, v0, u1, v1, y0, y1, mat in s.get('panels', []):
+        p = box('panel', X(u0), X(u1), y0, y1, Z(v0), Z(v1), mat, .003, segments=3); out.append(p)
+        if s.get('through'): b = p.modifiers.new('cut', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'; p.modifiers.move(1, 0)
+    for pts, mat, y0, y1 in s.get('plaques', []): out.append(finish(prism(pts, y0, y1), 'plaque', mat, .002))
+    for u0, v0, u1, v1, nx, nz, r, y in s.get('bulbs', []):
+        for i in range(nx):
+            for j in range(nz):
+                at = (X(u0 + (u1 - u0) * i / (nx - 1)), y, Z(v0 + (v1 - v0) * j / (nz - 1)))
+                lit.append(lathe('bulb', [(r * math.cos(math.radians(a)), -r * math.sin(math.radians(a))) for a in range(0, 90, 18)] + [(0, -r)], 'glow', 16, 'y', at)); out.append(lathe('cup', [(r * 1.22, .001), (r * 1.2, -.006), (r * 1.02, -.007)], 'gold', 16, 'y', at))
+    for u, v, r in s.get('dots', []): lit.append(lathe('dot', [(r, -.0006), (r * .8, -.003), (0, -.004)], 'spot', 12, 'y', (X(u), 0, Z(v))))
+    for u, v, w in s.get('squares', []):
+        y = s.get('squarey', 0); x, z = X(u), Z(v); lit.append(box('lamp', x - w * .38, x + w * .38, y - .0025, y, z - w * .38, z + w * .38, 'spot', 0))
+        for a, b, c, e in ((-.5, .5, -.5, -.38), (-.5, .5, .38, .5), (-.5, -.38, -.38, .38), (.38, .5, -.38, .38)): out.append(box('trim', x + a * w, x + b * w, y - .005, y, z + c * w, z + e * w, 'chrome', .001))
+    if s.get('rim'):  # lamps hidden above a floating panel
+        u0, v0, u1, v1, y = s['rim']
+        for a, b, c, e in ((X(u0), X(u1), Z(v0), Z(v0) + .012), (X(u0), X(u1), Z(v1) - .012, Z(v1)), (X(u0), X(u0) + .012, Z(v0), Z(v1)), (X(u1) - .012, X(u1), Z(v0), Z(v1))): lit.append(box('rim', a, b, y, y + .006, c, e, 'glow', 0))
+    for h in s.get('halo', []): out.append(wash(*h))
+    if s.get('cove'):
+        u0, v0, u1, v1, rise = s['cove']; k = .03; out.append(box('dome', X(u0) - k, X(u1) + k, rise, rise + .006, Z(v0) - k, Z(v1) + k, s['plate'], 0)); out.append(wash(u0 - .012, v0 - .012, u1 + .012, v1 + .012, -.24, rise - .001))
+        for a, b, c, e in ((X(u0) - k, X(u1) + k, Z(v0) - k, Z(v0) - k + .004), (X(u0) - k, X(u1) + k, Z(v1) + k - .004, Z(v1) + k), (X(u0) - k, X(u0) - k + .004, Z(v0) - k, Z(v1) + k), (X(u1) + k - .004, X(u1) + k, Z(v0) - k, Z(v1) + k)): lit.append(box('cove', a, b, T_PLATE + .004, rise - .012, c, e, 'glow', 0))
+    return out
+
+T_PLATE = 0.03
 def ceiling(name):
     s = CEILINGS[name]; parts, lit = [], []; T = 0.03
     plate = box('plate', -RW / 2, RW / 2, 0, T, -RD / 2, RD / 2, s['plate'], 0.0016)
     holes = [outline(h) for h in s.get('holes', [])]; cutters = list(holes) + [lens(a, b, v, k) for a, b, v, k in s.get('lenses', [])]
     cutters += [[(X(u) + a, Z(v) + b) for a, b in soft(w, d, 0.006)] for u, v, w, d in s.get('slots', [])] + s.get('polys', [])
+    if s.get('cove'): cutters.append(outline(s['cove'][:4]))
     spots, sr = s.get('spots', []), s.get('spot', 0.042)
     bm = bmesh.new()
     for c in cutters + [[(X(u) + sr * .8 * math.cos(i * math.pi / 16), Z(v) + sr * .8 * math.sin(i * math.pi / 16)) for i in range(32)] for u, v in spots]:
@@ -203,7 +304,7 @@ def ceiling(name):
     mod = plate.modifiers.new('cut', 'BOOLEAN'); mod.object = cut; mod.operation = 'DIFFERENCE'; mod.solver = 'EXACT'; plate.modifiers.move(1, 0)
     for u0, v0, u1, v1, mat, drop in s.get('bands', []):
         band = box('band', X(u0), X(u1), -drop, 0.012, Z(v0), Z(v1), mat, 0.004, segments=3)
-        if spots: b = band.modifiers.new('cut', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'; band.modifiers.move(1, 0)
+        if spots or s.get('through'): b = band.modifiers.new('cut', 'BOOLEAN'); b.object = cut; b.operation = 'DIFFERENCE'; b.solver = 'EXACT'; band.modifiers.move(1, 0)
         parts.append(band)
     parts.insert(0, plate); rise, depth = s.get('vault', 0), T + s.get('coffer', 0); drop = max([b[5] for b in s.get('bands', [])] or [0])
     # Light diffusers sit above the plate; vaulted ones curve upwards.
@@ -224,6 +325,7 @@ def ceiling(name):
                 for x in (X(h[0]), X(h[2])): parts.append(box('reveal', x - .0015, x + .0015, T - .004, depth, Z(h[1]), Z(h[3]), s['plate'], 0))
     if s.get('lenses') or s.get('slots') or s.get('polys'):
         lit.append(box('glow', X(.01), X(.99), .005, .007, Z(.02), Z(.98), 'glow', 0))
+    parts += hangings(s, cut, lit)
     bw, bm_ = s.get('barw', .009), s.get('barmat', 'steel')
     trip = lambda c: [c - .024, c, c + .024]
     along = [(u, bw) for u in s.get('along', [])] + [(x, .010) for u in s.get('triple_along', []) for x in trip(u)]
@@ -256,16 +358,22 @@ def ceiling(name):
         for i in range(5): parts.append(box('vent', X(u) + (i - 2) * .016 - .004, X(u) + (i - 2) * .016 + .004, -.0012, .002, Z(v) - .13, Z(v) + .13, 'black', 0))
     for x0, x1, z0, z1 in s.get('grid', []): parts.append(box('bar', x0, x1, -.003, .004, z0, z1, 'black', 0))
     for x, z, r in s.get('rings', []): parts.append(lathe('ring', [(r - .005, .001), (r - .004, -.004), (r + .004, -.004), (r + .005, .001)], 'steel', 56, 'y', (x, 0, z)))
+    for u in s.get('along_seams', []): parts.append(box('seam', X(u) - .002, X(u) + .002, -.0006, .002, -RD / 2, RD / 2, 'black', 0))
     for u in s.get('seams', []): parts.append(box('seam', X(u) - .002, X(u) + .002, -.0006, .002, -RD / 2, RD / 2, 'black', 0))
     if s.get('fan'):
         for r in (.03, .055, .08, .105): parts.append(lathe('fan', [(r - .005, -.004), (r + .005, -.004), (r + .005, .002), (r - .005, .002), (r - .005, -.004)], 'steel'))
         parts.append(lathe('fan', [(0, -.0008), (.112, -.0008), (.112, .001)], 'black'))
-    join('ceiling', parts); join('light', lit) if lit else None
+    whole = join('ceiling', parts); join('light', lit) if lit else None
+    assert len(whole.data.polygons) > 5, f'{name}: the plate was lost while cutting'
     bpy.data.objects.remove(cut)
     for i, (u, v) in enumerate(spots):  # round fittings stay round: the viewer cancels the cabin stretch on these nodes
         ring = lathe('ring', [(sr * .80, .018), (sr * .82, 0), (sr * .86, -.004), (sr, -.0045), (sr * 1.08, -.003), (sr * 1.1, .0015)], 'chrome', 40)
-        cone = lathe('cone', [(sr * .82, .001), (sr * .56, .02)], 'reflector', 40); lamp = lathe('lamp', [(sr * .57, .0195), (0, .0195)], 'spot', 40)
-        o = join(f'spot_{i}', [ring, cone, lamp]); o.location = V(X(u), -drop if s.get('bands') and any(b[0] < u < b[2] for b in s['bands']) else 0, Z(v))
+        if s.get('lens'): inner, light = [(sr * .82, .001), (sr * .74, .006)], [(sr * .76, .0055), (0, .0055)]  # a frosted lens close to the face
+        else: inner, light = [(sr * .82, .001), (sr * .56, .02)], [(sr * .57, .0195), (0, .0195)]
+        cone = lathe('cone', inner, 'reflector', 40); lamp = lathe('lamp', light, 'lens' if s.get('lens') else 'spot', 40)
+        o = join(f'spot_{i}', [ring, cone, lamp]); o.location = V(X(u), -s['spotdrop'] if 'spotdrop' in s else -drop if s.get('bands') and any(b[0] < u < b[2] for b in s['bands']) else 0, Z(v))
+    stray = [o.name for o in bpy.data.objects if o.name not in ('ceiling', 'light') and not o.name.startswith('spot_')]
+    assert not stray, f'{name}: pieces left loose in the middle of the ceiling: {stray}'
 
 # ---------------------------------------------------------------- handrails: x along the wall, z away from it
 AX = 0.066

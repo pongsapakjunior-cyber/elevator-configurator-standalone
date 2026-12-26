@@ -2,6 +2,7 @@
 import { GLASS_REF, HANDRAILS, PHOTO_LIGHT, cabinSize, doorLeaves, glassLine, insideGlass, planRide, resolveLook } from './cabin-studio-data.mjs';
 import { createParts, panelSurfaces, surfaces } from './cabin-studio-parts.mjs';
 import { brushedMetal, paintedFloor, softShadow, wallCanvas } from './cabin-studio-paint.mjs';
+import { WALLS, loadStones, pictures, proud, stonesFor } from './cabin-studio-walls.mjs';
 
 const BASE = new URL('./studio/', import.meta.url).href;
 
@@ -17,7 +18,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
   Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.09, minPolarAngle: 0.7, maxPolarAngle: 2.05, rotateSpeed: 0.55 });
   const pmrem = new THREE.PMREMGenerator(renderer), softener = new THREE.PMREMGenerator(renderer), cubeOf = size => new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cube = cubeOf(512), bounce = cubeOf(256);
   // One lit room: its bounds, and the light Blender traced for it (floor, back, front and side tiles).
-  const room = () => ({ uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uLight: { value: null }, uGain: { value: 1 }, uPlan: { value: new THREE.Vector4() } });
+  const room = () => ({ uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3() }, uLight: { value: null }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uPlan: { value: new THREE.Vector4() } });
   const box = room(), lobby = room(), parts = createParts(THREE, GLTFLoader, BASE);
   let gains = null; const loadGains = () => (gains ||= fetch(`${BASE}light/index.json`).then(r => { if (!r.ok) throw new Error(`Light data ${r.status}`); return r.json(); }).catch(error => { gains = null; throw error; }));
   const meter = new THREE.WebGLCubeRenderTarget(32), OUTSIDE = 0.95; let indoor = OUTSIDE, photo = 0.41;
@@ -51,7 +52,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
       const envChunk = THREE.ShaderChunk.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );',
         'vec3 inv = 1.0 / (abs(reflectVec) + 1e-4) * sign(reflectVec + 1e-5); vec3 p = clamp(vRoom, uLo, uHi); vec3 far = max((uHi - p) * inv, (uLo - p) * inv); vec3 hitDir = p + reflectVec * min(min(far.x, far.y), far.z) - uMid; vec4 envMapColor = textureCubeUV( envMap, envMapRotation * normalize(hitDir), roughness ); envMapColor.rgb = mix(vec3(dot(envMapColor.rgb, vec3(0.3, 0.59, 0.11))), envMapColor.rgb, 0.72);');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vRoom; uniform vec3 uLo, uHi, uMid; uniform sampler2D uLight; uniform float uGain; ${TRIM}
+          varying vec3 vRoom; uniform vec3 uLo, uHi, uMid; uniform sampler2D uLight; uniform vec3 uGain; ${TRIM}
           vec3 lightTile(vec2 at, vec2 tile) { vec3 v = texture2D(uLight, (tile + clamp(at, 0.006, 0.994)) * 0.5).rgb; return v * v * uGain; }`)
         .replace('#include <map_fragment>', 'trimToGlass(vRoom, uLo, uHi);\n#include <map_fragment>')
         .replace('#include <envmap_physical_pars_fragment>', envChunk)
@@ -106,22 +107,24 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     const place = (parent, node, x, y, z, turn = 0) => { node.position.set(x, y, z); node.rotation.y = turn; parent.add(node); return node; };
     const plane = (a, b) => new THREE.PlaneGeometry(a, b), block = (a, b, c) => new THREE.BoxGeometry(a, b, c);
     const code = id => id.toLowerCase(), isCode = id => /^(fl|hm|mg)-/.test(id), copCode = code(look.cop || 'COP-01'), hallCode = code(look.hallButton || 'HB-01'), tablet = !!glass?.tablet && !look.cop;
-    const [ceilFile, trimFile, railFile, copFile, hallFile, floorMap, copMap, hallMap, landMap, light, lobbyLight, gain, shellFile, outlookMap, tabletFile, tabletMap, art] = await Promise.all([
+    const [ceilFile, trimFile, railFile, copFile, hallFile, floorMap, copMap, hallMap, landMap, light, lobbyLight, gain, shellFile, outlookMap, tabletFile, tabletMap, art, wallFile] = await Promise.all([
       parts.load(look.ceiling), parts.load('trims'), look.handrail ? parts.load(code(look.handrail)) : null, parts.load(copCode), parts.load(hallCode),
       isCode(look.floor) ? load(`floors/${look.floor}.webp`) : null, load(`panels/${copCode}.webp`), load(`panels/${hallCode}.webp`), load(`doors/${code(look.landingDoor || 'LD-STANDARD')}.webp`),
       load(`light/${look.ceiling}.webp`, true), load('light/lobby.webp', true), loadGains(), glass ? parts.load(`shell-${look.cabin.toLowerCase()}`) : null, glass ? load('outlook.webp') : null,
       tablet ? parts.load('tablet') : null, tablet ? load('panels/tablet.webp') : null, /^sc-h22[47]$/.test(look.ceiling) ? load(`light/${look.ceiling}-art.webp`) : null,
+      WALLS[look.wall] ? parts.load(`wall-sc-${look.wall.slice(2)}`) : null, loadStones([...stonesFor(look.wall, look.floor), ...(look.ceiling === 'sc-h218' ? ['azurite'] : [])]),
     ]);
 
     const wallSkin = (W, H, part) => {
       const art = wallCanvas(look.wall, look.color, look.trim, W, H, part), map = fromCanvas(art.colour), surface = fromCanvas(art.surface, true), relief = fromCanvas(art.relief, true); own.push(map, surface, relief);
-      return inside(new THREE.MeshPhysicalMaterial({ map, roughnessMap: surface, metalnessMap: surface, bumpMap: relief, bumpScale: 1.2, roughness: 1, metalness: 1, anisotropy: look.wall === 'walnut' ? 0 : 0.55 }));
+      const glow = art.glow ? fromCanvas(art.glow) : null; if (glow) own.push(glow);
+      return inside(new THREE.MeshPhysicalMaterial({ map, roughnessMap: surface, metalnessMap: surface, bumpMap: relief, bumpScale: 1.2, roughness: 1, metalness: 1, anisotropy: look.wall === 'walnut' || /^w-h/.test(look.wall) ? 0 : 0.55, ...(glow ? { emissive: '#ffffff', emissiveMap: glow, emissiveIntensity: 1.1 } : {}) }));
     };
     // Surfaces for the Blender parts, by the names they carry. `at` decides which room lights them.
     const tiled = art => { const map = fromCanvas(art); map.wrapS = map.wrapT = THREE.RepeatWrapping; own.push(map); return map; }, keep = m => { own.push(m); return m; };
     const fitted = map => { const t = map.clone(); t.repeat.set(1 / 1.62, 1 / 1.52); t.offset.set(0.5, 0.5); t.needsUpdate = true; own.push(t); return t; }; // one picture across the whole ceiling
-    const skins = at => surfaces(THREE, { wrap: at === 'cabin' ? inside : outside, keep: at === 'cabin' && glass ? m => keep(trimmed(m)) : keep, tiled, art: art && fitted(art) }), panelSkins = (map, base) => panelSurfaces(THREE, map, base);
-    const skin = skins('cabin'), hallSkinOf = skins('lobby');
+    const skins = at => surfaces(THREE, { wrap: at === 'cabin' ? inside : outside, keep: at === 'cabin' && glass ? m => keep(trimmed(m)) : keep, tiled, art: art && fitted(art), stone: name => tiled(pictures.get(name)) }), panelSkins = (map, base) => panelSurfaces(THREE, map, base);
+    const skin = skins('cabin'), edging = name => skin(name === 'satin' && look.metal ? look.metal : name), hallSkinOf = skins('lobby');
     const shadeMap = fromCanvas(softShadow()); own.push(shadeMap);
     const shade = (parent, W, H, x, y, z, turn, opacity) => { const m = new THREE.MeshBasicMaterial({ map: shadeMap, transparent: true, opacity, depthWrite: false, toneMapped: false }); own.push(m); const p = mesh(parent, plane(W, H), m, x, y, z); p.rotation.y = turn; return p; };
 
@@ -136,17 +139,23 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
         for (const [name, y] of [['skirting', 0], ['cornice', h]]) { const t = parts.trim(trimFile, name, 'x', length, skin); if (!y) t.scale.y = 0.62; place(wall, t, s * w / 2, y, s > 0 ? a * sz : b * sz, -s * Math.PI / 2); }
       }
     }
-    const sideSkin = glass ? null : wallSkin(d, h, 'side');
-    if (!glass) mesh(walls.back, plane(w, h), wallSkin(w, h, 'back'), 0, h / 2, -d / 2);
+    const sideSkin = glass ? null : wallSkin(d, h, 'side'), farSkin = WALLS[look.wall]?.right ? wallSkin(d, h, 'right') : sideSkin, backSkin = glass ? null : wallSkin(w, h, 'back');
+    if (!glass) mesh(walls.back, plane(w, h), backSkin, 0, h / 2, -d / 2);
     if (!glass) mesh(walls.left, plane(d, h), sideSkin, w / 2, h / 2, 0).rotation.y = -Math.PI / 2;
-    if (!glass) mesh(walls.right, plane(d, h), sideSkin, -w / 2, h / 2, 0).rotation.y = Math.PI / 2;
+    if (!glass) { const far = mesh(walls.right, plane(d, h), farSkin, -w / 2, h / 2, 0); far.rotation.y = Math.PI / 2; if (wallFile) far.scale.x = -1; } // these layouts run from the rear corner to the door on both sides
+    if (wallFile) for (const source of wallFile.children) { // Blender panels, joints and light lines over the painted walls
+      const [kind, ...rest] = source.name.split('_'), what = rest.join('_'), length = kind === 'back' ? w : d; if (what.startsWith('rail') && look.chosenRail) continue;
+      const hang = (wall, paint, x, z, turn, flip) => { const node = parts.copy(wallFile, source.name, name => (name === 'wall' ? paint : skin(name))), carrier = new THREE.Group(); if (!what.startsWith('round')) carrier.scale.set(flip * length / (kind === 'back' ? GLASS_REF.w : GLASS_REF.d), h / GLASS_REF.h, 1); else node.position.y *= h / GLASS_REF.h; carrier.add(node); place(wall, carrier, x, 0, z, turn); };
+      if (kind === 'back') hang(walls.back, backSkin, 0, -d / 2, 0, 1); if (kind === 'side') hang(walls.left, sideSkin, w / 2, 0, -Math.PI / 2, 1);
+      if (kind === 'right' || (kind === 'side' && farSkin === sideSkin)) hang(walls.right, farSkin, -w / 2, 0, Math.PI / 2, -1);
+    }
     // Skirting, ceiling shadow line and rounded back corners.
     const slim = t => { if (t.name.startsWith('skirting')) t.scale.y = 0.62; return t; };
     if (!glass) for (const [name, y] of [['skirting', 0], ['cornice', h]]) {
-      place(walls.back, slim(parts.trim(trimFile, name, 'x', w, skin)), -w / 2, y, -d / 2);
-      place(walls.right, slim(parts.trim(trimFile, name, 'x', d, skin)), -w / 2, y, d / 2, Math.PI / 2); place(walls.left, slim(parts.trim(trimFile, name, 'x', d, skin)), w / 2, y, -d / 2, -Math.PI / 2);
+      place(walls.back, slim(parts.trim(trimFile, name, 'x', w, edging)), -w / 2, y, -d / 2);
+      place(walls.right, slim(parts.trim(trimFile, name, 'x', d, edging)), -w / 2, y, d / 2, Math.PI / 2); place(walls.left, slim(parts.trim(trimFile, name, 'x', d, edging)), w / 2, y, -d / 2, -Math.PI / 2);
     }
-    if (!glass) for (const s of [-1, 1]) { const post = parts.trim(trimFile, 'corner', 'y', h, skin); post.scale.x = -s; place(walls.back, post, s * w / 2, 0, -d / 2); }
+    if (!glass) for (const s of [-1, 1]) { const post = parts.trim(trimFile, 'corner', 'y', h, edging); post.scale.x = -s; place(walls.back, post, s * w / 2, 0, -d / 2); }
 
     // Front: two returns, a transom and the car doors behind them.
     const side = (w - dw) / 2, returnSkin = wallSkin(Math.max(side, 0.05), h, 'return'), front = d / 2, layout = doorLeaves(config, dw), tiers = 1 + Math.max(...layout.map(l => l.tier));
@@ -154,8 +163,8 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     for (const s of [-1, 1]) { mesh(walls.front, plane(side, h), returnSkin, s * (dw / 2 + side / 2), h / 2, front).rotation.y = Math.PI; mesh(walls.front, block(0.004, dh, carSill), skin('graphite'), s * (dw / 2 + 0.002), dh / 2, front + 0.002 + carSill / 2); }
     mesh(walls.front, plane(dw + 0.002, h - dh), wallSkin(dw, Math.max(h - dh, 0.05), 'return'), 0, dh + (h - dh) / 2, front).rotation.y = Math.PI;
     mesh(walls.front, block(dw, 0.004, carSill), skin('graphite'), 0, dh + 0.002, front + 0.002 + carSill / 2);
-    for (const s of [-1, 1]) if (side > 0.06) { const k = slim(parts.trim(trimFile, 'skirting', 'x', side, skin)); place(walls.front, k, s > 0 ? w / 2 : -dw / 2, 0, front, Math.PI); }
-    place(walls.front, parts.trim(trimFile, 'cornice', 'x', w, skin), w / 2, h, front, Math.PI);
+    for (const s of [-1, 1]) if (side > 0.06) { const k = slim(parts.trim(trimFile, 'skirting', 'x', side, edging)); place(walls.front, k, s > 0 ? w / 2 : -dw / 2, 0, front, Math.PI); }
+    place(walls.front, parts.trim(trimFile, 'cornice', 'x', w, edging), w / 2, h, front, Math.PI);
 
     const leaves = [], doorSkin = wallSkin(dw, dh, 'door'), landingSkin = outside(new THREE.MeshPhysicalMaterial({ map: landMap, metalness: 0.55, roughness: 0.36, envMapIntensity: 1.35 })), edge = skin('steel'), hallEdge = hallSkinOf('steel');
     const leafGeometry = (leaf, height, flip) => { // each leaf carries its own slice of the full door picture
@@ -180,13 +189,13 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
 
     // Control panel: beside the door where it fits, otherwise on the side wall.
     const ch = 1.28, cw = (ch * copMap.image.width) / copMap.image.height, onReturn = side > cw + 0.05, cop = parts.copy(copFile, 'panel', panelSkins(copMap, inside)), copWall = onReturn ? walls.front : walls.right;
-    const cx = onReturn ? -(dw / 2 + side / 2) : -w / 2, cz = onReturn ? front : front - 0.12 - cw / 2, turn = onReturn ? Math.PI : Math.PI / 2;
+    const cx = onReturn ? -(dw / 2 + side / 2) : -w / 2, cz = onReturn ? front : front - 0.12 - cw / 2, lift = onReturn ? 0 : proud(look.wall, 'right'), turn = onReturn ? Math.PI : Math.PI / 2;
     if (tablet) place(walls.right, parts.copy(tabletFile, 'panel', panelSkins(tabletMap, inside)), -w / 2, 1.3, glass.tablet * sz, Math.PI / 2);
-    else { place(copWall, cop, cx, 1.24, cz, turn); shade(copWall, cw + 0.07, ch + 0.07, onReturn ? cx : cx + 0.0015, 1.232, onReturn ? cz - 0.0015 : cz, turn, 0.5); }
+    else { place(copWall, cop, cx + lift, 1.24, cz, turn); shade(copWall, cw + 0.07, ch + 0.07, onReturn ? cx : cx + lift + (lift ? 0.0045 : 0.0015), 1.232, onReturn ? cz - 0.0015 : cz, turn, 0.5); }
 
     // Ceiling, its canopy, and the floor.
     const top = parts.ceiling(ceilFile, { w, d }, skin, glass ? (x, z) => insideGlass(glass.plan, S, x, z - 0.05) : undefined); top.position.y = h; group.add(top);
-    const canopy = plainMat({ color: look.wall === 'gold-ring' ? '#d9b66a' : '#c3c5c7', metalness: 0.9, roughness: 0.42, envMapIntensity: 1.5 });
+    const canopy = plainMat({ color: look.wall === 'gold-ring' ? '#d9b66a' : look.metal ? look.color : '#c3c5c7', metalness: 0.9, roughness: 0.42, envMapIntensity: 1.5 });
     if (!glass) for (const s of [-1, 1]) { mesh(group, block(w + 0.05, 0.17, 0.02), canopy, 0, h + 0.085, s * (d / 2 + 0.012)); mesh(group, block(0.02, 0.17, d + 0.03), canopy, s * (w / 2 + 0.012), h + 0.085, 0); }
     if (!glass) { mesh(group, block(w + 0.05, 0.01, d + 0.05), canopy, 0, h + 0.175, 0); mesh(group, block(w + 0.05, 0.05, d + 0.02), canopy, 0, -0.028, -0.02); }
     const checker = look.floor === 'checker'; let fmap = floorMap;
@@ -197,9 +206,10 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
 
     if (railFile) {
       const y = 0.9, end = HANDRAILS[look.handrail], tall = look.handrail === 'HR-06' || look.handrail === 'HR-20' ? 0.26 : 0.17, short = d - (onReturn ? 0.3 : 0.55), z = onReturn ? 0 : -0.125;
-      const hang = (wall, length, x, zz, t) => { const g = parts.rail(railFile, length, end, skin); g.traverse(o => { o.castShadow = true; }); place(wall, g, x, y, zz, t); const n = [Math.sin(t) * 0.002, Math.cos(t) * 0.002]; shade(wall, length + 0.12, tall, x + n[0], y - 0.05, zz + n[1], t, 0.2); };
+      const railSkin = look.railMetal ? name => skin(/^(steel|satinbar|brass)$/.test(name) ? look.railMetal : name) : skin, on = look.railOn, back = proud(look.wall, 'back'), flank = proud(look.wall, 'side');
+      const hang = (wall, length, x, zz, t) => { const g = parts.rail(railFile, length, end, railSkin); g.traverse(o => { o.castShadow = true; }); place(wall, g, x, y, zz, t); const n = [Math.sin(t) * 0.002, Math.cos(t) * 0.002]; shade(wall, length + 0.12, tall, x + n[0], y - 0.05, zz + n[1], t, 0.2); };
       if (glass && glass.plan !== 'rect') { const from = 0.4 * sz, bent = parts.bentRail(railFile, glassLine(glass.plan, S, from), end, skin); bent.position.y = y; group.add(bent); }
-      else hang(walls.back, w - 0.24, 0, -d / 2, 0); if (!glass || glass.plan === 'rect') { hang(walls.left, d - 0.3, w / 2, 0, -Math.PI / 2); hang(walls.right, short, -w / 2, z, Math.PI / 2); }
+      else if (on !== 'sides') hang(walls.back, w - 0.24, 0, -d / 2 + back, 0); if (on !== 'rear' && (!glass || glass.plan === 'rect')) { hang(walls.left, d - 0.3, w / 2 - flank, 0, -Math.PI / 2); hang(walls.right, short, flank - w / 2, z, Math.PI / 2); }
     }
 
     // Landing: wall, door surround, hall button, floor sign, corridor.
@@ -240,7 +250,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
     const lamp = new THREE.SpotLight('#ffffff', 1.5, 0, 1.25, 1, 1.4); lamp.position.set(0, h - 0.04, 0); lamp.target.position.set(0, 0, 0); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0015; lamp.shadow.camera.near = 0.1; lamp.shadow.camera.far = h + 0.2;
     group.add(lamp, lamp.target);
     for (const g of [walls.back, walls.left, walls.right]) if (g.children[0]) g.children[0].receiveShadow = true;
-    return { group, walls, landing, mask, outlook, blinds, shellSkin, frontGlass, rearWall, leaves, own, reflective, look, sign, config, S, zw, light: [light, gain[look.ceiling]], lobbyLight: [lobbyLight, gain.lobby], lobbySize: { LW, LH, depth } };
+    return { group, walls, landing, mask, outlook, blinds, shellSkin, frontGlass, rearWall, leaves, own, reflective, look, sign, config, S, zw, light: [light, look.lamp.map(k => k * gain[look.ceiling])], lobbyLight: [lobbyLight, [gain.lobby, gain.lobby, gain.lobby]], lobbySize: { LW, LH, depth } };
   }
 
   const setDoor = open => { doorOpen = open; for (const [leaf, car, hall] of cabin?.leaves || []) car.position.x = hall.position.x = leaf.x0 + leaf.travel * open; };
@@ -325,7 +335,7 @@ export function createCabinStudio(THREE, { OrbitControls, GLTFLoader }, host, { 
       const { LW, LH, depth } = cabin.lobbySize, { zw } = cabin; lobby.uLo.value.set(-LW / 2, 0, zw); lobby.uHi.value.set(LW / 2, LH, zw + depth); lobby.uMid.value.set(0, LH / 2, zw + depth / 2);
       const { glass } = cabin.look, sz = d / GLASS_REF.d, zc = GLASS_REF.roundFrom * sz; // see trimToGlass
       box.uPlan.value.set(...(glass?.plan === 'round' ? [1, zc, zc + d / 2, 0] : glass?.plan === 'facet' ? [2, GLASS_REF.facet * sz, 1 - GLASS_REF.facet / (GLASS_REF.w / 2), 0] : [0, 0, 0, 0]));
-      for (const [r, [map, gain]] of [[box, cabin.light], [lobby, cabin.lobbyLight]]) { r.uLight.value = map; r.uGain.value = gain; }
+      for (const [r, [map, gain]] of [[box, cabin.light], [lobby, cabin.lobbyLight]]) { r.uLight.value = map; r.uGain.value.fromArray(gain); }
       capture(); resize(); if (changed) setView(glass ? 'corner' : 'doors', false); else if (fresh || resized || turned) setView(view, false); else if (!glide) renderer.toneMappingExposure = exposure(view); invalidate(); return true;
     },
     setView, setActive(on) { active = on; if (on) invalidate(); },
